@@ -367,6 +367,10 @@ def set_message(msg: str, msg_key: str | None = None) -> None:
         msg_key (Optional[str]): Message ID.
                                      If not specified, a random ID will be generated.
     """
+    if not isinstance(msg, str):
+        error_msg = "Message must be string"
+        raise TypeError(error_msg)
+
     current_test = _get_current_test()
 
     reporter = RunnerReporter()
