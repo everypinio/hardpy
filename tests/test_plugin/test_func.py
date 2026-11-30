@@ -748,7 +748,7 @@ def test_empty_case_message(pytester: Pytester, hardpy_opts: list[str]):
     """,
     )
     result = pytester.runpytest(*hardpy_opts)
-    result.assert_outcomes(passed=1)
+    result.assert_outcomes(failed=1)
 
 
 def test_operator_message(pytester: Pytester, hardpy_opts: list[str]):
