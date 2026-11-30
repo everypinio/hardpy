@@ -50,6 +50,8 @@ jobs:
             python-version: "3.10"
           - pytest-version: "~=9.0.0"
             python-version: "3.13"
+          - pytest-version: "~=9.2.0"
+            python-version: "3.13"
     services:
       db:
         image: couchdb:3.4
