@@ -10,7 +10,13 @@ from pathlib import Path
 import tomli
 import tomli_w
 from dotenv import load_dotenv
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError
+from pydantic_settings import (
+    BaseSettings,
+    PydanticBaseSettingsSource,
+    SettingsConfigDict,
+    TomlConfigSettingsSource,
+)
 
 from hardpy.common.singleton import SingletonMeta
 
@@ -107,7 +113,7 @@ class StandCloudConfig(BaseModel):
     connection_only: bool = False
     autosync: bool = False
     autosync_timeout: int = 30  # 30 minutes
-    api_key: str = ""
+    api_key: SecretStr = SecretStr("example-api-key")
 
 
 class TestConfig(BaseModel):
@@ -128,16 +134,16 @@ class TestConfigs(BaseModel):
     available: list[str] = []
 
 
-class HardpyConfig(BaseModel, extra="allow"):
+class HardpyConfig(BaseSettings):
     """HardPy configuration."""
 
-    model_config = ConfigDict(extra="allow")
+    config_file: Path = Field(default=Path("hardpy.toml"), exclude=True)
 
-    title: str = "HardPy TOML config"
+    title: str = "HardPy config"
     tests_name: str = ""
     database: DatabaseConfig = DatabaseConfig()
     frontend: FrontendConfig = FrontendConfig()
-    stand_cloud: StandCloudConfig = StandCloudConfig()
+    stand_cloud: StandCloudConfig = Field(StandCloudConfig(), alias="SC")
     current_test_config: str = ""
     test_configs: list[TestConfig] = []
 
@@ -148,6 +154,41 @@ class HardpyConfig(BaseModel, extra="allow"):
     def get_doc_id(self) -> str:
         """Update database document name."""
         return f"{self.frontend.host}_{self.frontend.port}"
+
+    model_config = SettingsConfigDict(
+        extra="allow",
+        env_file=".env",
+        env_prefix="HARDPY_",
+        env_prefix_target="all",
+        env_nested_delimiter="_",
+        env_nested_max_split=1,
+    )
+
+    @classmethod
+    def settings_customise_sources(  # noqa: D102
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        toml_path = (
+            init_settings.init_kwargs.get("config_file")
+            or cls.model_fields["config_file"].default
+        )
+        toml_settings = TomlConfigSettingsSource(
+            settings_cls,
+            toml_file=Path(toml_path),
+        )
+
+        return (
+            init_settings,
+            env_settings,
+            dotenv_settings,
+            toml_settings,
+            file_secret_settings,
+        )
 
 
 class ConfigManager(metaclass=SingletonMeta):
