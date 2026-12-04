@@ -155,6 +155,11 @@ class HardpyConfig(BaseSettings):
         """Update database document name."""
         return f"{self.frontend.host}_{self.frontend.port}"
 
+    @property
+    def api_url(self) -> str:
+        """Build API URL."""
+        return f"http://{self.frontend.host}:{self.frontend.port}/api"
+
     model_config = SettingsConfigDict(
         extra="allow",
         env_file=".env",
@@ -162,6 +167,7 @@ class HardpyConfig(BaseSettings):
         env_prefix_target="all",
         env_nested_delimiter="_",
         env_nested_max_split=1,
+        validate_by_name=True,
     )
 
     @classmethod
@@ -195,7 +201,8 @@ class ConfigManager(metaclass=SingletonMeta):
     """HardPy configuration manager."""
 
     def __init__(self) -> None:
-        self._config = HardpyConfig()
+        # self._config = HardpyConfig()
+        self._config: HardpyConfig | None = None
         self._tests_path = Path.cwd()
 
     @property
@@ -289,29 +296,7 @@ class ConfigManager(metaclass=SingletonMeta):
         """
         self._tests_path = toml_path
         toml_file = toml_path / "hardpy.toml"
-        if not toml_file.exists():
-            # TODO (xorialexandrov): Add a log that cannot cause tests to fail
-            return None
-        try:
-            with Path.open(toml_path / "hardpy.toml", "rb") as f:
-                toml_data = tomli.load(f)
-        except tomli.TOMLDecodeError as exc:
-            msg = f"Error parsing TOML: {exc}"
-            logger.exception(msg)
-            return None
-
-        try:
-            self._config = HardpyConfig(**toml_data)
-        except ValidationError:
-            logger.exception("Error parsing TOML")
-            return None
-        if not load_dotenv(Path(self._tests_path / ".env")):
-            load_dotenv()
-
-        sc_api_key = getenv("HARDPY_SC_API_KEY")
-        self._config.stand_cloud.api_key = (
-            sc_api_key if sc_api_key is not None else self._config.stand_cloud.api_key
-        )
+        self._config = HardpyConfig(config_file=toml_file)
         return self._config
 
     def set_current_test_config(self, config_name: str) -> None:
