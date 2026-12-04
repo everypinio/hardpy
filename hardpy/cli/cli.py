@@ -2,6 +2,7 @@
 # GNU General Public License v3.0 (see LICENSE or https://www.gnu.org/licenses/gpl-3.0.txt)
 from __future__ import annotations
 
+import json
 import socket
 import sys
 import urllib
@@ -225,11 +226,12 @@ def start(
     """
     context_args = getattr(ctx, "hardpy_args", [])
     all_args = arg + context_args
-
-    config = _get_config(tests_dir, validate=True)
     query_args = "&".join([f"args={urllib.parse.quote(a)}" for a in all_args])
-    url = f"http://{config.frontend.host}:{config.frontend.port}/api/start?{query_args}"
-    _request_hardpy(url)
+
+    config = _get_config(tests_dir, validate=False)
+    query_url = config.api_url + f"/start?{query_args}"
+
+    _request_hardpy(query_url)
 
 
 @cli.command()
@@ -239,7 +241,7 @@ def stop(tests_dir: Annotated[Optional[str], typer.Argument()] = None) -> None:
     Args:
         tests_dir (Optional[str]): Test directory. Current directory by default
     """
-    config = _get_config(tests_dir, validate=True)
+    config = _get_config(tests_dir, validate=False)
     url = f"http://{config.frontend.host}:{config.frontend.port}/api/stop"
     _request_hardpy(url)
 
@@ -251,7 +253,7 @@ def status(tests_dir: Annotated[Optional[str], typer.Argument()] = None) -> None
     Args:
         tests_dir (Optional[str]): Test directory. Current directory by default
     """
-    config = _get_config(tests_dir, validate=True)
+    config = _get_config(tests_dir, validate=False)
     url = f"http://{config.frontend.host}:{config.frontend.port}/api/status"
     _request_hardpy(url)
 
