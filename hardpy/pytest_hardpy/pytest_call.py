@@ -374,7 +374,7 @@ def set_message(msg: Any, msg_key: str | None = None) -> None:  # noqa: ANN401
             msg_str = str(msg)
         except Exception as e:
             error_msg = f"Failed to convert {type(msg).__name__} to string"
-            raise ValueError(error_msg) from e
+            raise TypeError(error_msg) from e
 
     current_test = _get_current_test()
 
