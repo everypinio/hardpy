@@ -744,11 +744,11 @@ def test_empty_case_message(pytester: Pytester, hardpy_opts: list[str]):
             hardpy.set_message(msg_1)
             report = hardpy.get_current_report()
             msgs = report.modules[node.module_id].cases[node.case_id].msg
-            assert msg_1 in msgs.values()
+            assert str(msg_1) in msgs.values()
     """,
     )
     result = pytester.runpytest(*hardpy_opts)
-    result.assert_outcomes(failed=1)
+    result.assert_outcomes(passed=1)
 
 
 def test_incorrect_case_message(pytester: Pytester, hardpy_opts: list[str]):
@@ -766,23 +766,23 @@ def test_incorrect_case_message(pytester: Pytester, hardpy_opts: list[str]):
             hardpy.set_message(msg)
             report = hardpy.get_current_report()
             msgs = report.modules[node.module_id].cases[node.case_id].msg
-            assert msg in msgs.values()
+            assert str(msg) in msgs.values()
 
             msg = 1.23
             hardpy.set_message(msg)
             report = hardpy.get_current_report()
             msgs = report.modules[node.module_id].cases[node.case_id].msg
-            assert msg in msgs.values()
+            assert str(msg) in msgs.values()
 
             msg = {{"key": "value"}}
             hardpy.set_message(msg)
             report = hardpy.get_current_report()
             msgs = report.modules[node.module_id].cases[node.case_id].msg
-            assert msg in msgs.values()
+            assert str(msg) in msgs.values()
     """,
     )
     result = pytester.runpytest(*hardpy_opts)
-    result.assert_outcomes(failed=1)
+    result.assert_outcomes(passed=1)
 
 
 def test_operator_message(pytester: Pytester, hardpy_opts: list[str]):
