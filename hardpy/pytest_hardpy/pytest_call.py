@@ -359,17 +359,20 @@ def set_stand_revision(revision: str) -> None:
     reporter.update_db_by_doc()
 
 
-def set_message(msg: str, msg_key: str | None = None) -> None:
+def set_message(msg: Any, msg_key: str | None = None) -> None:  # noqa: ANN401
     """Add or update message in current test.
 
     Args:
-        msg (str): Message content.
+        msg (Any): Message content.
         msg_key (Optional[str]): Message ID.
                                      If not specified, a random ID will be generated.
     """
     if not isinstance(msg, str):
-        error_msg = "Message must be string"
-        raise TypeError(error_msg)
+        try:
+            msg_str = str(msg)
+        except Exception as e:
+            error_msg = f"Failed to convert {type(msg).__name__} to string"
+            raise ValueError(error_msg) from e
 
     current_test = _get_current_test()
 
@@ -389,7 +392,7 @@ def set_message(msg: str, msg_key: str | None = None) -> None:
     if msgs is None:
         msgs = {}
 
-    msgs[msg_key] = msg
+    msgs[msg_key] = msg_str
 
     reporter.set_doc_value(key, msgs)
     reporter.update_db_by_doc()
