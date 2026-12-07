@@ -367,7 +367,9 @@ def set_message(msg: Any, msg_key: str | None = None) -> None:  # noqa: ANN401
         msg_key (Optional[str]): Message ID.
                                      If not specified, a random ID will be generated.
     """
-    if not isinstance(msg, str):
+    if isinstance(msg, str):
+        msg_str = msg
+    else:
         try:
             msg_str = str(msg)
         except Exception as e:
