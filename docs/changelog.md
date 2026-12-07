@@ -7,6 +7,9 @@ Versions follow [Semantic Versioning](https://semver.org/): `<major>.<minor>.<pa
 * Fix deprecated fixture defined as instance method: 
   `post_run_functions` and `hardpy_start_args`
   [[PR303](https://github.com/everypinio/hardpy/pull/303)]
+- Fix silent operator panel fail when non-str msg argument provided to set_message()
+  [[ISSUE-300](https://github.com/everypinio/hardpy/issues/300)],
+  [[PR-302](https://github.com/everypinio/hardpy/pull/302)]
 
 ## 0.25.2
 
