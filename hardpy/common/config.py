@@ -10,7 +10,13 @@ from pathlib import Path
 import tomli
 import tomli_w
 from dotenv import load_dotenv
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError
+from pydantic import (
+    AliasChoices,
+    BaseModel,
+    ConfigDict,
+    Field,
+    SecretStr,
+)
 from pydantic_settings import (
     BaseSettings,
     PydanticBaseSettingsSource,
@@ -143,7 +149,10 @@ class HardpyConfig(BaseSettings):
     tests_name: str = ""
     database: DatabaseConfig = DatabaseConfig()
     frontend: FrontendConfig = FrontendConfig()
-    stand_cloud: StandCloudConfig = Field(StandCloudConfig(), alias="SC")
+    stand_cloud: StandCloudConfig = Field(
+        StandCloudConfig(),
+        validation_alias=AliasChoices("SC", "stand_cloud"),
+    )
     current_test_config: str = ""
     test_configs: list[TestConfig] = []
 
@@ -167,7 +176,6 @@ class HardpyConfig(BaseSettings):
         env_prefix_target="all",
         env_nested_delimiter="_",
         env_nested_max_split=1,
-        validate_by_name=True,
     )
 
     @classmethod
@@ -201,7 +209,6 @@ class ConfigManager(metaclass=SingletonMeta):
     """HardPy configuration manager."""
 
     def __init__(self) -> None:
-        # self._config = HardpyConfig()
         self._config: HardpyConfig | None = None
         self._tests_path = Path.cwd()
 
@@ -258,21 +265,26 @@ class ConfigManager(metaclass=SingletonMeta):
             sc_api_key (str): StandCloud API key.
             storage_type (str): Database storage type.
         """
-        self._config.tests_name = tests_name
-        self._config.frontend.host = frontend_host
-        self._config.frontend.port = frontend_port
-        self._config.frontend.language = frontend_language
-        self._config.database.user = database_user
-        self._config.database.storage_type = StorageType(storage_type)
-        self._config.database.password = database_password
-        self._config.database.host = database_host
-        self._config.database.port = database_port
-        self._config.database.doc_id = self._config.get_doc_id()
-        self._config.database.url = self._config.database.get_url()
-        self._config.stand_cloud.address = sc_address
-        self._config.stand_cloud.connection_only = sc_connection_only
-        self._config.stand_cloud.autosync = sc_autosync
-        self._config.stand_cloud.api_key = sc_api_key
+        self._config = HardpyConfig(
+            tests_name=tests_name,
+            database=DatabaseConfig(
+                user=database_user,
+                password=database_password,
+                host=database_host,
+                port=database_port,
+                storage_type=StorageType(storage_type),
+            ),
+            frontend=FrontendConfig(
+                host=frontend_host,
+                port=frontend_port,
+                language=frontend_language,
+            ),
+            stand_cloud=StandCloudConfig(
+                address=sc_address,
+                connection_only=sc_connection_only,
+                autosync=sc_autosync,
+            ),
+        )
 
     def create_config(self, parent_dir: Path) -> None:
         """Create HardPy configuration.
@@ -281,7 +293,11 @@ class ConfigManager(metaclass=SingletonMeta):
             parent_dir (Path): Configuration file parent directory.
         """
         # test_config is filled in by the user as an array
-        config_str = tomli_w.dumps(self._config.model_dump(exclude="test_configs"))
+        config_str = tomli_w.dumps(
+            self._config.model_dump(
+                exclude={"test_configs": True, "stand_cloud": {"api_key": True}},
+            ),
+        )
         with Path.open(parent_dir / "hardpy.toml", "w") as file:
             file.write(config_str)
 
