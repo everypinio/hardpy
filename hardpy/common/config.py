@@ -2,6 +2,8 @@
 # GNU General Public License v3.0 (see LICENSE or https://www.gnu.org/licenses/gpl-3.0.txt)
 from __future__ import annotations
 
+import os
+import traceback
 from enum import Enum
 from logging import getLogger
 from os import getenv
@@ -150,12 +152,26 @@ class HardpyConfig(BaseModel, extra="allow"):
         return f"{self.frontend.host}_{self.frontend.port}"
 
 
+LOG_DIR = "/tmp/hardpy-test-fix"
+LOG_FILE = os.path.join(LOG_DIR, "hardpy_plugin_tests_dbg.log")
+
+
 class ConfigManager(metaclass=SingletonMeta):
     """HardPy configuration manager."""
 
     def __init__(self) -> None:
         self._config = HardpyConfig()
         self._tests_path = Path.cwd()
+        self.rc_call_cnt = 1
+        # For BUG demonstration, a particular example.
+        os.makedirs(LOG_DIR, exist_ok=True)
+        with open(
+            LOG_FILE,
+            "a",
+        ) as fout:
+            print(file=fout)
+            print(file=fout)
+            print("=" * 20 + " ConfigManager initialization " + "=" * 20, file=fout)
 
     @property
     def config(self) -> HardpyConfig:
@@ -246,6 +262,19 @@ class ConfigManager(metaclass=SingletonMeta):
         Returns:
             HardpyConfig | None: HardPy configuration
         """
+        # For BUG demonstration, a particular example.
+        # Common for all tests of plugin where conftest.py:hardpy_opts is used
+        # Run test: pytest tests/test_plugin/test_func.py::test_get_hardpy_config[json]
+        with open(
+            LOG_FILE,
+            "a",
+        ) as fout:
+            print(file=fout)
+            print(f"read_config call count: {self.rc_call_cnt}", file=fout)
+            print(f"toml_path: {toml_path}", file=fout)
+            print("traceback:", file=fout)
+            traceback.print_stack(file=fout, limit=2)
+        self.rc_call_cnt += 1
         self._tests_path = toml_path
         toml_file = toml_path / "hardpy.toml"
         if not toml_file.exists():
