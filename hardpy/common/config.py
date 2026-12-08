@@ -6,7 +6,6 @@ from enum import Enum
 from logging import getLogger
 from os import getenv
 from pathlib import Path
-import traceback
 
 import tomli
 import tomli_w
@@ -157,15 +156,6 @@ class ConfigManager(metaclass=SingletonMeta):
     def __init__(self) -> None:
         self._config = HardpyConfig()
         self._tests_path = Path.cwd()
-        self.rc_call_cnt = 1
-        # For BUG demonstration, a particular example.
-        with open(
-            "/home/zartavr/projects/everypin/hardpy-test-fix/hardpy_plugin_tests_dbg.log",
-            "a",
-        ) as fout:
-            print(file=fout)
-            print(file=fout)
-            print("=" * 20 + " ConfigManager initialization " + "=" * 20, file=fout)
 
     @property
     def config(self) -> HardpyConfig:
@@ -256,19 +246,6 @@ class ConfigManager(metaclass=SingletonMeta):
         Returns:
             HardpyConfig | None: HardPy configuration
         """
-        # For BUG demonstration, a particular example.
-        # Common for all tests of plugin where conftest.py:hardpy_opts is used
-        # Run test: pytest tests/test_plugin/test_func.py::test_get_hardpy_config[json]
-        with open(
-            "/home/zartavr/projects/everypin/hardpy-test-fix/hardpy_plugin_tests_dbg.log",
-            "a",
-        ) as fout:
-            print(file=fout)
-            print(f"read_config call count: {self.rc_call_cnt}", file=fout)
-            print(f"toml_path: {toml_path}", file=fout)
-            print("traceback:", file=fout)
-            traceback.print_stack(file=fout, limit=2)
-        self.rc_call_cnt += 1
         self._tests_path = toml_path
         toml_file = toml_path / "hardpy.toml"
         if not toml_file.exists():
