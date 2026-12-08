@@ -51,7 +51,7 @@
         "requests-oauthlib>=2.0.0, <3",
         "keyring>=25.0.0, <26",
         "qrcode>=8",
-        "pydantic-settings>=2.15.0",
+        "pydantic-settings>=2.15.0, <2.16.0",
 ]
 
     [project.optional-dependencies]
