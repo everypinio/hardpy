@@ -57,16 +57,16 @@ _start_args_key: StashKey[dict[str, str]] = StashKey()
 
 def pytest_addoption(parser: Parser) -> None:
     """Register argparse-style options."""
-    default_config = HardpyConfig()
     parser.addoption(
         "--hardpy-db-url",
         action="store",
-        default=default_config.database.url,
         help="database url",
     )
     parser.addoption(
         "--hardpy-tests-name",
         action="store",
+        # Default value depends on pytest rootpath, defined in configuration stage
+        default=None,
         help="HardPy tests suite name",
     )
     # TODO (xorialexandrov): Remove --hardpy-sp and --hardpy-sh in HardPy major version.
@@ -96,24 +96,23 @@ def pytest_addoption(parser: Parser) -> None:
     parser.addoption(
         "--sc-address",
         action="store",
-        default=default_config.stand_cloud.address,
         help="StandCloud address",
     )
     parser.addoption(
         "--sc-connection-only",
         action="store_true",
-        default=default_config.stand_cloud.connection_only,
         help="check StandCloud availability",
     )
     parser.addoption(
         "--sc-autosync",
         action="store_true",
-        default=default_config.stand_cloud.autosync,
         help="StandCloud auto syncronization",
     )
     parser.addoption(
         "--hardpy-config-file",
         action="store",
+        # Default value depends on pytest rootpath, defined in configuration stage
+        default=None,
         help="HardPy configuration file path",
     )
     parser.addoption(
@@ -165,44 +164,34 @@ class HardpyPlugin:
 
     def pytest_configure(self, config: Config) -> None:
         """Configure pytest."""
+        # Default values of option based on pytest run info
+        if config.option.hardpy_config_file is None:
+            config.option.hardpy_config_file = config.rootpath
+
+        if config.option.hardpy_tests_name is None:
+            config.option.hardpy_tests_name = PurePath(config.rootpath).name
+
         config_manager = ConfigManager()
 
         hardpy_config_path = config.getoption("--hardpy-config-file")
-        if hardpy_config_path:
+        try:
             hardpy_config = config_manager.read_config(Path(hardpy_config_path))
-        else:
-            hardpy_config = config_manager.read_config(Path(config.rootpath))
+        except FileExistsError as exc:
+            self._log.warning(f"Could not read '{hardpy_config_path}'/hardpy.toml")
+            config = HardpyConfig()
 
-        if not hardpy_config:
-            hardpy_config = HardpyConfig()
+            current_test_config = (config.getoption("--hardpy-current-test-config"),)
+            sc_address = (config.getoption("--sc-address"),)
+            sc_connection_only = (config.getoption("--sc-connection-only"),)
+            sc_autosync = (config.getoption("--sc-autosync"),)
 
+        # TODO: (zartavr@gmail.com) database host, port and url should be synced
         database_url = config.getoption("--hardpy-db-url")
         if database_url:
             hardpy_config.database.url = str(database_url)  # type: ignore
 
-        tests_name = config.getoption("--hardpy-tests-name")
-        if tests_name:
-            self._tests_name = str(tests_name)
-        else:
-            self._tests_name = str(PurePath(config.rootpath).name)
-
-        current_test_config = config.getoption("--hardpy-current-test-config")
-        if current_test_config:
-            hardpy_config.current_test_config = current_test_config
-
+        self._tests_name = config.getoption("--hardpy-tests-name")
         is_clear_database = config.getoption("--hardpy-clear-database")
-
-        sc_address = config.getoption("--sc-address")
-        if sc_address:
-            hardpy_config.stand_cloud.address = str(sc_address)  # type: ignore
-
-        sc_connection_only = config.getoption("--sc-connection-only")
-        if sc_connection_only:
-            hardpy_config.stand_cloud.connection_only = bool(sc_connection_only)  # type: ignore
-
-        sc_autosync = config.getoption("--sc-autosync")
-        if sc_autosync:
-            hardpy_config.stand_cloud.autosync = bool(sc_autosync)  # type: ignore
 
         _args = config.getoption("--hardpy-start-arg") or []
         config.stash[_post_run_functions_key] = []
