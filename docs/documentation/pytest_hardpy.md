@@ -557,7 +557,7 @@ The `set_message` function must be called from a test case.
 
 **Arguments:**
 
-- `msg` *(str)*: Message content.
+- `msg` *(Any)*: Message content.
 - `msg_key` *(Optional[str])*: Message ID. If not specified, a random ID will be generated.
 
 **Example:**
