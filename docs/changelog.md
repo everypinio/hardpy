@@ -4,6 +4,8 @@ Versions follow [Semantic Versioning](https://semver.org/): `<major>.<minor>.<pa
 
 ## Unreleased
 
+* Fix loading configuration file `hardpy.toml` in `test_plugin`
+  [[PR304](https://github.com/everypinio/hardpy/pull/304)]
 * Fix deprecated fixture defined as instance method: 
   `post_run_functions` and `hardpy_start_args`
   [[PR303](https://github.com/everypinio/hardpy/pull/303)]
