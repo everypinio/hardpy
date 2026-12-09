@@ -87,7 +87,9 @@ def test_config_manager_init():
     assert config.stand_cloud.address == stand_cloud_no_default_addr
     assert config.stand_cloud.connection_only == stand_cloud_no_default_connection_only
     assert config.stand_cloud.autosync == stand_cloud_no_default_autosync
-    assert config.stand_cloud.api_key == stand_cloud_no_default_api_key
+    assert (
+        config.stand_cloud.api_key.get_secret_value() == stand_cloud_no_default_api_key
+    )
 
 
 def test_database_config():
@@ -166,7 +168,7 @@ def test_hardpy_config():
     )
     assert config.stand_cloud.address == stand_cloud_default_addr
     assert config.stand_cloud.connection_only == stand_cloud_dafault_connection_only
-    assert config.stand_cloud.api_key == stand_cloud_default_api_key
+    assert config.stand_cloud.api_key.get_secret_value() == stand_cloud_default_api_key
     assert config.stand_cloud.autosync == stand_cloud_default_autosync
     assert config.stand_cloud.autosync_timeout == stand_cloud_default_autosync_timeout
 
@@ -196,7 +198,9 @@ def test_config_manager_create_config(tmp_path: Path):
 
     config_file: Path = tests_dir / "hardpy.toml"
     config_data = tomli.loads(config_file.read_text())
-    expected_data = config_manager.config.model_dump(exclude="test_configs")
+    expected_data = config_manager.config.model_dump(
+        exclude={"test_configs": True, "stand_cloud": {"api_key": True}},
+    )
 
     assert config_data == expected_data
 
@@ -264,10 +268,7 @@ def test_read_config_success(tmp_path: Path):
         config.frontend.measurement_display
         == test_config_data["frontend"]["measurement_display"]
     )
-    assert (
-        config.frontend.auto_scroll
-        == test_config_data["frontend"]["auto_scroll"]
-    )
+    assert config.frontend.auto_scroll == test_config_data["frontend"]["auto_scroll"]
     assert (
         config.frontend.reports_storage_menu.show_standcloud
         == test_config_data["frontend"]["reports_storage_menu"]["show_standcloud"]
@@ -281,7 +282,10 @@ def test_read_config_success(tmp_path: Path):
         config.stand_cloud.connection_only
         == test_config_data["stand_cloud"]["connection_only"]
     )
-    assert config.stand_cloud.api_key == test_config_data["stand_cloud"]["api_key"]
+    assert (
+        config.stand_cloud.api_key.get_secret_value()
+        == test_config_data["stand_cloud"]["api_key"]
+    )
     assert config.stand_cloud.autosync == test_config_data["stand_cloud"]["autosync"]
     assert (
         config.stand_cloud.autosync_timeout

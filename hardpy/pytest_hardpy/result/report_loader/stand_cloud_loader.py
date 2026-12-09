@@ -31,7 +31,10 @@ class StandCloudLoader:
         config_manager = ConfigManager()
         sc_addr = address if address else config_manager.config.stand_cloud.address
         api_key = config_manager.config.stand_cloud.api_key
-        self._sc_connector = StandCloudConnector(sc_addr, api_key=api_key)
+        self._sc_connector = StandCloudConnector(
+            sc_addr,
+            api_key=api_key.get_secret_value(),
+        )
 
     def load(self, report: ResultRunStore, timeout: int = 20) -> Response:
         """Load report to the StandCloud.

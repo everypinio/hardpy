@@ -32,6 +32,7 @@ class StandCloudConnector:
         addr: str = "standcloud.everypin.io",
         api_mode: StandCloudAPIMode = StandCloudAPIMode.HARDPY,
         api_version: int = 1,
+        # TODO: zartavr@gmail.com StandCloudConnector should accept api_key: SecretStr
         api_key: str | None = None,
     ) -> None:
         """Create StandCloud API connector.
