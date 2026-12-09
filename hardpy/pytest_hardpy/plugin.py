@@ -2,6 +2,7 @@
 # GNU General Public License v3.0 (see LICENSE or https://www.gnu.org/licenses/gpl-3.0.txt)
 from __future__ import annotations
 
+import os
 import copy
 import signal
 from logging import getLogger
@@ -134,6 +135,10 @@ def pytest_load_initial_conftests(
         early_config.pluginmanager.register(plugin)
 
 
+LOG_DIR = "/tmp/hardpy-test-fix"
+LOG_FILE = os.path.join(LOG_DIR, "hardpy_plugin_tests_dbg.log")
+
+
 class HardpyPlugin:
     """HardPy integration plugin for pytest.
 
@@ -155,6 +160,10 @@ class HardpyPlugin:
         else:
             signal.signal(signal.SIGTERM, self._stop_handler)
         self._log = getLogger(__name__)
+
+        os.makedirs(LOG_DIR, exist_ok=True)
+        with open(LOG_FILE, "a") as fout:
+            print("Plugin init", file=fout)
 
     # Initialization hooks
 
@@ -198,6 +207,18 @@ class HardpyPlugin:
         sc_autosync = config.getoption("--sc-autosync")
         if sc_autosync:
             hardpy_config.stand_cloud.autosync = bool(sc_autosync)  # type: ignore
+
+        os.makedirs(LOG_DIR, exist_ok=True)
+        with open(LOG_FILE, "a") as fout:
+            print("pytest_configure", file=fout)
+            print(
+                f"StandCloud address option: {hardpy_config.stand_cloud.address}",
+                file=fout,
+            )
+            print(
+                f"StandCloud address: {config_manager.config.stand_cloud.address}",
+                file=fout,
+            )
 
         _args = config.getoption("--hardpy-start-arg") or []
         if _args:
@@ -297,6 +318,14 @@ class HardpyPlugin:
             return True
 
         config_manager = ConfigManager()
+
+        os.makedirs(LOG_DIR, exist_ok=True)
+        with open(LOG_FILE, "a") as fout:
+            print("pytest_runtestloop", file=fout)
+            print(
+                f"StandCloud address: {config_manager.config.stand_cloud.address}",
+                file=fout,
+            )
 
         # running tests depends on a connection to StandCloud
         if config_manager.config.stand_cloud.connection_only:
