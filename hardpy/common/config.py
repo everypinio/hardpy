@@ -119,7 +119,7 @@ class StandCloudConfig(BaseModel):
     connection_only: bool = False
     autosync: bool = False
     autosync_timeout: int = 30  # 30 minutes
-    api_key: SecretStr = SecretStr("example-api-key")
+    api_key: SecretStr = SecretStr("")
 
 
 class TestConfig(BaseModel):
@@ -140,7 +140,7 @@ class TestConfigs(BaseModel):
     available: list[str] = []
 
 
-class HardpyConfig(BaseSettings):
+class HardpyConfig(BaseSettings, extra="allow"):
     """HardPy configuration."""
 
     config_file: Path = Field(default=Path("hardpy.toml"), exclude=True)
@@ -283,6 +283,7 @@ class ConfigManager(metaclass=SingletonMeta):
                 address=sc_address,
                 connection_only=sc_connection_only,
                 autosync=sc_autosync,
+                api_key=sc_api_key,
             ),
         )
 
@@ -312,6 +313,11 @@ class ConfigManager(metaclass=SingletonMeta):
         """
         self._tests_path = toml_path
         toml_file = toml_path / "hardpy.toml"
+        if not toml_file.exists():
+            error_msg = f"{toml_file} does not exists."
+            raise FileExistsError(error_msg)
+            # TODO (xorialexandrov): Add a log that cannot cause tests to fail
+            return None
         self._config = HardpyConfig(config_file=toml_file)
         return self._config
 
