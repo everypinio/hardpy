@@ -164,16 +164,13 @@ class HardpyPlugin:
 
         hardpy_config_path = config.getoption("--hardpy-config-file")
         if hardpy_config_path:
-            hardpy_config = config_manager.read_config(Path(hardpy_config_path))
+            config_manager.read_config(Path(hardpy_config_path))
         else:
-            hardpy_config = config_manager.read_config(Path(config.rootpath))
-
-        if not hardpy_config:
-            hardpy_config = HardpyConfig()
+            config_manager.read_config(Path(config.rootpath))
 
         database_url = config.getoption("--hardpy-db-url")
         if database_url:
-            hardpy_config.database.url = str(database_url)  # type: ignore
+            config_manager.config.database.url = str(database_url)  # type: ignore
 
         tests_name = config.getoption("--hardpy-tests-name")
         if tests_name:
@@ -183,21 +180,21 @@ class HardpyPlugin:
 
         current_test_config = config.getoption("--hardpy-current-test-config")
         if current_test_config:
-            hardpy_config.current_test_config = current_test_config
+            config_manager.config.current_test_config = current_test_config
 
         is_clear_database = config.getoption("--hardpy-clear-database")
 
         sc_address = config.getoption("--sc-address")
         if sc_address:
-            hardpy_config.stand_cloud.address = str(sc_address)  # type: ignore
+            config_manager.config.stand_cloud.address = str(sc_address)  # type: ignore
 
         sc_connection_only = config.getoption("--sc-connection-only")
         if sc_connection_only:
-            hardpy_config.stand_cloud.connection_only = bool(sc_connection_only)  # type: ignore
+            config_manager.config.stand_cloud.connection_only = bool(sc_connection_only)  # type: ignore
 
         sc_autosync = config.getoption("--sc-autosync")
         if sc_autosync:
-            hardpy_config.stand_cloud.autosync = bool(sc_autosync)  # type: ignore
+            config_manager.config.stand_cloud.autosync = bool(sc_autosync)  # type: ignore
 
         _args = config.getoption("--hardpy-start-arg") or []
         if _args:
