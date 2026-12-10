@@ -4,6 +4,8 @@ Versions follow [Semantic Versioning](https://semver.org/): `<major>.<minor>.<pa
 
 ## Unreleased
 
+* Store pytest hardpy config option to `ConfigManager`
+  [[PR-305](https://github.com/everypinio/hardpy/pull/305)]
 * Fix deprecated fixture defined as instance method: 
   `post_run_functions` and `hardpy_start_args`
   [[PR303](https://github.com/everypinio/hardpy/pull/303)]
