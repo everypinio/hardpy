@@ -23,9 +23,11 @@ from pytest import (
     CallInfo,
     Config,
     ExitCode,
+    FixtureRequest,
     Item,
     Parser,
     Session,
+    StashKey,
     TestReport,
     exit,  # noqa: A004
     fixture,
@@ -46,6 +48,11 @@ if __debug__:
     from urllib3.exceptions import InsecureRequestWarning
 
     disable_warnings(InsecureRequestWarning)
+
+
+# Keys of HardpyPlugin data in session-scoped config.stash
+_post_run_functions_key: StashKey[list[Callable]] = StashKey()
+_start_args_key: StashKey[dict[str, str]] = StashKey()
 
 
 def pytest_addoption(parser: Parser) -> None:
@@ -143,11 +150,9 @@ class HardpyPlugin:
     def __init__(self) -> None:
         self._progress = ProgressCalculator()
         self._results = {}
-        self._post_run_functions: list[Callable] = []
         self._dependencies = {}
         self._tests_name: str = ""
         self._is_critical_not_passed = False
-        self._start_args = {}
         self._sc_syncronizer = StandCloudSynchronizer()
 
         if system() == "Windows":
@@ -197,8 +202,10 @@ class HardpyPlugin:
             config_manager.config.stand_cloud.autosync = bool(sc_autosync)  # type: ignore
 
         _args = config.getoption("--hardpy-start-arg") or []
-        if _args:
-            self._start_args = dict(arg.split("=", 1) for arg in _args if "=" in arg)
+        config.stash[_post_run_functions_key] = []
+        config.stash[_start_args_key] = dict(
+            arg.split("=", 1) for arg in _args if "=" in arg
+        )
 
         config.addinivalue_line("markers", "case_name")
         config.addinivalue_line("markers", "module_name")
@@ -227,8 +234,9 @@ class HardpyPlugin:
         self._reporter.compact_all()
 
         # call post run methods
-        if self._post_run_functions:
-            for action in self._post_run_functions:
+        post_run_functions = session.config.stash[_post_run_functions_key]
+        if post_run_functions:
+            for action in post_run_functions:
                 action()
 
         config_manager = ConfigManager()
@@ -441,7 +449,8 @@ class HardpyPlugin:
     # Fixture
 
     @fixture(scope="session")
-    def post_run_functions(self) -> list[Callable]:
+    @classmethod
+    def post_run_functions(cls, request: FixtureRequest) -> list[Callable]:
         """Get post run methods list.
 
         Fill this list in conftest.py and functions from this
@@ -450,16 +459,17 @@ class HardpyPlugin:
         Returns:
             list[Callable]: list of post run methods
         """
-        return self._post_run_functions
+        return request.config.stash[_post_run_functions_key]
 
     @fixture(scope="session")
-    def hardpy_start_args(self) -> dict:
+    @classmethod
+    def hardpy_start_args(cls, request: FixtureRequest) -> dict[str, str]:
         """Get HardPy start arguments.
 
         Returns:
             dict: Parsed start arguments (key-value pairs)
         """
-        return copy.deepcopy(self._start_args)
+        return copy.deepcopy(request.config.stash[_start_args_key])
 
     # Not hooks
 
