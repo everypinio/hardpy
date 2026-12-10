@@ -14,7 +14,7 @@ def test_correct_db_url(pytester: Pytester):
     result.assert_outcomes(passed=1)
 
 
-def test_pytest_args_populate(pytester: Pytester):
+def test_pytest_args_propagation(pytester: Pytester):
     pytester.makepyfile(
         """
         import pytest
