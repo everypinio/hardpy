@@ -44,7 +44,7 @@ class StorageType(str, Enum):
 class DatabaseConfig(BaseModel):
     """Database configuration."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", frozen=False)
 
     storage_type: StorageType = StorageType.COUCHDB
     user: str = "dev"
@@ -147,10 +147,10 @@ class HardpyConfig(BaseSettings, extra="allow"):
 
     title: str = "HardPy config"
     tests_name: str = ""
-    database: DatabaseConfig = DatabaseConfig()
-    frontend: FrontendConfig = FrontendConfig()
+    database: DatabaseConfig = Field(default_factory=DatabaseConfig)
+    frontend: FrontendConfig = Field(default_factory=FrontendConfig)
     stand_cloud: StandCloudConfig = Field(
-        StandCloudConfig(),
+        default_factory=StandCloudConfig,
         validation_alias=AliasChoices("SC", "stand_cloud"),
     )
     current_test_config: str = ""
@@ -176,6 +176,7 @@ class HardpyConfig(BaseSettings, extra="allow"):
         env_prefix_target="all",
         env_nested_delimiter="_",
         env_nested_max_split=1,
+        frozen=False,
     )
 
     @classmethod
