@@ -70,12 +70,8 @@ class PyTestWrapper:
             self.python_executable,
             "-m",
             "pytest",
-            "--hardpy-db-url",
-            self.config.database.url,
             "--hardpy-tests-name",
             self._tests_name(),
-            "--sc-address",
-            self.config.stand_cloud.address,
             "--hardpy-config-file",
             str(self._config_manager.tests_path),
             "--hardpy-current-test-config",
@@ -88,10 +84,6 @@ class PyTestWrapper:
 
         self._add_config_file(cmd)
 
-        if self.config.stand_cloud.connection_only:
-            cmd.append("--sc-connection-only")
-        if self.config.stand_cloud.autosync:
-            cmd.append("--sc-autosync")
         cmd.append("--hardpy-pt")
 
         if start_args:
@@ -153,8 +145,6 @@ class PyTestWrapper:
             "-m",
             "pytest",
             "--collect-only",
-            "--hardpy-db-url",
-            self.config.database.url,
             "--hardpy-tests-name",
             self._tests_name(),
             "--hardpy-config-file",

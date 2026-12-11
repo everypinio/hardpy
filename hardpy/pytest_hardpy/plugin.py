@@ -57,16 +57,11 @@ _start_args_key: StashKey[dict[str, str]] = StashKey()
 
 def pytest_addoption(parser: Parser) -> None:
     """Register argparse-style options."""
-    default_config = HardpyConfig()
-    parser.addoption(
-        "--hardpy-db-url",
-        action="store",
-        default=default_config.database.url,
-        help="database url",
-    )
     parser.addoption(
         "--hardpy-tests-name",
         action="store",
+        # Default value depends on pytest rootpath, defined in configuration stage
+        default=None,
         help="HardPy tests suite name",
     )
     # TODO (xorialexandrov): Remove --hardpy-sp and --hardpy-sh in HardPy major version.
@@ -94,26 +89,10 @@ def pytest_addoption(parser: Parser) -> None:
         help="enable pytest-hardpy plugin",
     )
     parser.addoption(
-        "--sc-address",
-        action="store",
-        default=default_config.stand_cloud.address,
-        help="StandCloud address",
-    )
-    parser.addoption(
-        "--sc-connection-only",
-        action="store_true",
-        default=default_config.stand_cloud.connection_only,
-        help="check StandCloud availability",
-    )
-    parser.addoption(
-        "--sc-autosync",
-        action="store_true",
-        default=default_config.stand_cloud.autosync,
-        help="StandCloud auto syncronization",
-    )
-    parser.addoption(
         "--hardpy-config-file",
         action="store",
+        # Default value depends on pytest rootpath, defined in configuration stage
+        default=None,
         help="HardPy configuration file path",
     )
     parser.addoption(
@@ -165,41 +144,25 @@ class HardpyPlugin:
 
     def pytest_configure(self, config: Config) -> None:
         """Configure pytest."""
+        # Default values of option based on pytest run info
+        if config.option.hardpy_config_file is None:
+            config.option.hardpy_config_file = config.rootpath
+
+        if config.option.hardpy_tests_name is None:
+            config.option.hardpy_tests_name = PurePath(config.rootpath).name
+
+        self._tests_name = config.getoption("--hardpy-tests-name")
+
         config_manager = ConfigManager()
-
         hardpy_config_path = config.getoption("--hardpy-config-file")
-        if hardpy_config_path:
+        try:
             config_manager.read_config(Path(hardpy_config_path))
-        else:
-            config_manager.read_config(Path(config.rootpath))
-
-        database_url = config.getoption("--hardpy-db-url")
-        if database_url:
-            config_manager.config.database.url = str(database_url)  # type: ignore
-
-        tests_name = config.getoption("--hardpy-tests-name")
-        if tests_name:
-            self._tests_name = str(tests_name)
-        else:
-            self._tests_name = str(PurePath(config.rootpath).name)
-
-        current_test_config = config.getoption("--hardpy-current-test-config")
-        if current_test_config:
-            config_manager.config.current_test_config = current_test_config
-
-        is_clear_database = config.getoption("--hardpy-clear-database")
-
-        sc_address = config.getoption("--sc-address")
-        if sc_address:
-            config_manager.config.stand_cloud.address = str(sc_address)  # type: ignore
-
-        sc_connection_only = config.getoption("--sc-connection-only")
-        if sc_connection_only:
-            config_manager.config.stand_cloud.connection_only = bool(sc_connection_only)  # type: ignore
-
-        sc_autosync = config.getoption("--sc-autosync")
-        if sc_autosync:
-            config_manager.config.stand_cloud.autosync = bool(sc_autosync)  # type: ignore
+        except FileExistsError:
+            self._log.exception(f"Could not read {hardpy_config_path}/hardpy.toml")
+            exit(
+                f"Could not read {hardpy_config_path}/hardpy.toml",
+                ExitCode.INTERNAL_ERROR,
+            )
 
         _args = config.getoption("--hardpy-start-arg") or []
         config.stash[_post_run_functions_key] = []
@@ -216,6 +179,7 @@ class HardpyPlugin:
         config.addinivalue_line("markers", "module_group")
 
         # must be init after config data is set
+        is_clear_database = config.getoption("--hardpy-clear-database")
         try:
             self._reporter = HookReporter(bool(is_clear_database))
         except Exception as exc:  # noqa: BLE001
