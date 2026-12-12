@@ -46,7 +46,7 @@ class CouchDBRunStore(StorageInterface):
         config = config_manager.config
         self._db_srv = DbServer(config.database.url)
         self._db_name = "runstore"
-        self._doc_id = config.database.doc_id
+        self._doc_id = config.doc_id
         self._log = getLogger(__name__)
         self._schema: type[BaseModel] = ResultRunStore
 

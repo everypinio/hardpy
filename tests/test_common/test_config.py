@@ -79,7 +79,7 @@ def test_config_manager_init():
     assert config.database.password == db_no_default_password
     assert config.database.host == db_no_default_host
     assert config.database.port == db_no_default_port
-    assert config.database.doc_id == db_no_default_doc_id
+    assert config.doc_id == db_no_default_doc_id
     assert config.database.url == db_no_default_url
     assert config.frontend.host == frontend_no_default_host
     assert config.frontend.port == frontend_no_default_port
@@ -148,7 +148,7 @@ def test_hardpy_config():
     assert config.database.host == db_default_host
     assert config.database.port == db_default_port
     assert config.database.url == db_default_url
-    assert config.database.doc_id == db_default_doc_id
+    assert config.doc_id == db_default_doc_id
     assert config.frontend.host == frontend_default_host
     assert config.frontend.port == frontend_default_port
     assert config.frontend.language == frontend_default_language
@@ -252,7 +252,7 @@ def test_read_config_success(tmp_path: Path):
     assert config.database.host == test_config_data["database"]["host"]
     assert config.database.port == test_config_data["database"]["port"]
     assert config.database.url == db_default_url
-    assert config.database.doc_id == db_default_doc_id
+    assert config.doc_id == db_default_doc_id
     assert config.frontend.host == test_config_data["frontend"]["host"]
     assert config.frontend.port == test_config_data["frontend"]["port"]
     assert config.frontend.language == test_config_data["frontend"]["language"]

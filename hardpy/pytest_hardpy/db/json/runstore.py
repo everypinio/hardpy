@@ -47,7 +47,7 @@ class JsonRunStore(StorageInterface):
                 / self._store_name,
             )
         self._storage_dir.mkdir(parents=True, exist_ok=True)
-        self._doc_id = config_manager.config.database.doc_id
+        self._doc_id = config_manager.config.doc_id
         self._file_path = self._storage_dir / f"{self._doc_id}.json"
         self._log = getLogger(__name__)
         self._schema: type[BaseModel] = ResultRunStore

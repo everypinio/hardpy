@@ -51,21 +51,11 @@ class DatabaseConfig(BaseModel):
     password: str = "dev"
     host: str = "localhost"
     port: int = 5984
-    doc_id: str = Field(exclude=True, default="")
-    url: str = Field(exclude=True, default="")
     # This field is relevant only when storage_type is "json"
     storage_path: str = Field(exclude=True, default=".hardpy")
 
-    def model_post_init(self, __context) -> None:  # noqa: ANN001,PYI063
-        """Get database connection url."""
-        self.url = self.get_url()
-
-    def get_url(self) -> str:
-        """Get database connection url.
-
-        Returns:
-            str: database connection url
-        """
+    @property
+    def url(self)-> str:
         credentials = f"{self.user}:{self.password}"
         uri = f"{self.host}:{self.port!s}"
         return f"http://{credentials}@{uri}/"
@@ -156,11 +146,8 @@ class HardpyConfig(BaseSettings, extra="allow"):
     current_test_config: str = ""
     test_configs: list[TestConfig] = []
 
-    def model_post_init(self, __context) -> None:  # noqa: ANN001,PYI063
-        """Get database document name."""
-        self.database.doc_id = self.get_doc_id()
-
-    def get_doc_id(self) -> str:
+    @property
+    def doc_id(self) -> str:
         """Update database document name."""
         return f"{self.frontend.host}_{self.frontend.port}"
 

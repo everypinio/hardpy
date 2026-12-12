@@ -233,7 +233,7 @@ def database_document_id() -> dict:
         dict[str, str]: couchdb connection string
     """
     config_manager = ConfigManager()
-    return {"document_id": config_manager.config.database.doc_id}
+    return {"document_id": config_manager.config.doc_id}
 
 
 @app.get("/api/stand_cloud_sync")
