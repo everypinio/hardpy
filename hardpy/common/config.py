@@ -55,7 +55,8 @@ class DatabaseConfig(BaseModel):
     storage_path: str = Field(exclude=True, default=".hardpy")
 
     @property
-    def url(self)-> str:
+    def url(self) -> str:
+        """Build url string from provided config."""
         credentials = f"{self.user}:{self.password}"
         uri = f"{self.host}:{self.port!s}"
         return f"http://{credentials}@{uri}/"
@@ -88,6 +89,7 @@ class FrontendConfig(BaseModel):
     reports_storage_menu: ReportsStorageMenuConfig = Field(
         default_factory=lambda: ReportsStorageMenuConfig(),
     )
+    debug: bool = False
 
 
 class ModalResultConfig(BaseModel):

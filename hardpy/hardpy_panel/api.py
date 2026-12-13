@@ -423,17 +423,20 @@ def get_json_data() -> dict:
             if data is None:
                 continue
             doc_id = data.get("_id", json_file.stem)
-            rows.append({
-                "id": doc_id,
-                "key": doc_id,
-                "value": {"rev": data.get("_rev", "1-0")},
-                "doc": data,
-            })
+            rows.append(
+                {
+                    "id": doc_id,
+                    "key": doc_id,
+                    "value": {"rev": data.get("_rev", "1-0")},
+                    "doc": data,
+                },
+            )
 
         return {"rows": rows, "total_rows": len(rows)}
     except Exception as exc:
         logger.exception("Error reading JSON storage")
         return {"error": str(exc), "rows": [], "total_rows": 0}
+
 
 def _read_json_history_file(json_file: Path) -> dict | None:
     try:
@@ -443,7 +446,9 @@ def _read_json_history_file(json_file: Path) -> dict | None:
         logger.warning(f"Error reading {json_file}: {exc}")
         return None
 
-if "DEBUG_FRONTEND" not in os.environ:
+
+config_manager = ConfigManager()
+if config_manager.config.frontend.debug:
     app.mount(
         "/",
         StaticFiles(
