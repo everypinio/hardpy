@@ -86,6 +86,7 @@ class FrontendConfig(BaseModel):
     reports_storage_menu: ReportsStorageMenuConfig = Field(
         default_factory=lambda: ReportsStorageMenuConfig(),
     )
+    debug: bool = False
 
 
 class ModalResultConfig(BaseModel):
