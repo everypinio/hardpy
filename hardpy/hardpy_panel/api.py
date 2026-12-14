@@ -447,7 +447,7 @@ def _read_json_history_file(json_file: Path) -> dict | None:
 
 
 config_manager = ConfigManager()
-if config_manager.config.frontend.debug:
+if not config_manager.config.frontend.debug:
     app.mount(
         "/",
         StaticFiles(

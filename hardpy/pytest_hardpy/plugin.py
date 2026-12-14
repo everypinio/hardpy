@@ -64,18 +64,6 @@ def pytest_addoption(parser: Parser) -> None:
         default=None,
         help="HardPy tests suite name",
     )
-    # TODO (xorialexandrov): Remove --hardpy-sp and --hardpy-sh in HardPy major version.
-    # Addoptions left for compatibility with version 0.10.1 and below
-    parser.addoption(
-        "--hardpy-sp",
-        action="store",
-        help="DEPRECATED, UNUSED: internal socket port",
-    )
-    parser.addoption(
-        "--hardpy-sh",
-        action="store",
-        help="DEPRECATED, UNUSED: internal socket host",
-    )
     parser.addoption(
         "--hardpy-clear-database",
         action="store_true",
@@ -105,6 +93,46 @@ def pytest_addoption(parser: Parser) -> None:
         action="append",
         default=[],
         help="Dynamic arguments for test execution (key=value format)",
+    )
+    # DEPRECATED options:
+    # TODO (xorialexandrov): Remove --hardpy-sp and --hardpy-sh in HardPy major version.
+    # Addoptions left for compatibility with version 0.10.1 and below
+    parser.addoption(
+        "--hardpy-sp",
+        action="store",
+        help="DEPRECATED, UNUSED: internal socket port",
+    )
+    parser.addoption(
+        "--hardpy-sh",
+        action="store",
+        help="DEPRECATED, UNUSED: internal socket host",
+    )
+    # TODO (zartavr@gmail.com): Remove Hardpy config related options.
+    # Never used before (see PR305). Define setting in `hardpy.toml` instead.
+    # Have to register due to pytest silent fail when these options presented.
+    parser.addoption(
+        "--hardpy-db-url",
+        action="store",
+        default=None,
+        help="DEPRECATED, UNUSED: database url",
+    )
+    parser.addoption(
+        "--sc-address",
+        action="store",
+        default=None,
+        help="DEPRECATED, UNUSED: StandCloud address",
+    )
+    parser.addoption(
+        "--sc-connection-only",
+        action="store_true",
+        default=None,
+        help="DEPRECATED, UNUSED: check StandCloud availability",
+    )
+    parser.addoption(
+        "--sc-autosync",
+        action="store_true",
+        default=None,
+        help="DEPRECATED, UNUSED: StandCloud auto syncronization",
     )
 
 
