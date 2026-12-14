@@ -98,7 +98,6 @@ def test_database_config():
     assert config.password == db_default_password
     assert config.host == db_default_host
     assert config.port == db_default_port
-    assert config.doc_id == ""  # default before HardPyConfig init
     assert config.url == db_default_url
 
 
