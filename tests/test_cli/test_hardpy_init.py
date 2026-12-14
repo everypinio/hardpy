@@ -2,6 +2,11 @@ import os
 import subprocess
 from pathlib import Path
 
+import tomli
+
+from hardpy.common.config import ConfigManager
+
+
 HARDPY_COMMAND = ["hardpy", "init"]
 
 db_no_default_user = "dev1"
@@ -114,6 +119,7 @@ def test_cli_init_db_port(tmp_path: Path):
             ";port = 5985" in content
         ), "couchdb.ini does not contain the expected port."
 
+
 def test_cli_init_storage_type_default(tmp_path: Path):
     subprocess.run(
         [*HARDPY_COMMAND, tmp_path],
@@ -127,6 +133,7 @@ def test_cli_init_storage_type_default(tmp_path: Path):
         assert_msg = "hardpy.toml does not contain the default storage type."
         assert storage_type_info in content, assert_msg
 
+
 def test_cli_init_storage_type_no_default(tmp_path: Path):
     subprocess.run(
         [*HARDPY_COMMAND, tmp_path, "--storage-type", storage_type_no_default],
@@ -139,6 +146,7 @@ def test_cli_init_storage_type_no_default(tmp_path: Path):
 """
         assert_msg = "hardpy.toml does not contain the valid storage type."
         assert storage_type_info in content, assert_msg
+
 
 def test_cli_init_frontend_host(tmp_path: Path):
     subprocess.run(
@@ -206,3 +214,80 @@ address = "{stand_cloud_no_default_addr}"
 """
         assert_msg = "hardpy.toml does not contain the expected host."
         assert stand_cloud_info in content, assert_msg
+
+
+def test_cli_init_ignores_existing_hardpy_toml(tmp_path: Path):
+    (tmp_path / "hardpy.toml").write_text(
+        "title = 'Existing project config'\n"
+        "[frontend]\n"
+        "host=existing.example.test\n"
+        "[database]\n"
+        "port=5985\n",
+    )
+
+    subprocess.run([*HARDPY_COMMAND, "."], cwd=tmp_path, check=True)
+
+    with Path.open(tmp_path / "hardpy.toml", "rb") as config_file:
+        config = tomli.load(config_file)
+    assert config["title"] == "HardPy config"
+    assert config["frontend"]["host"] == frontend_default_host
+    assert config["database"]["port"] == int(db_default_port)
+
+
+def test_cli_init_ignores_dotenv(tmp_path: Path):
+    (tmp_path / ".env").write_text(
+        "HARDPY_TITLE='Environment project config'\n"
+        "HARDPY_FRONTEND_HOST=environment.example.test\n"
+        "HARDPY_DATABASE_PORT=5985\n",
+    )
+
+    subprocess.run([*HARDPY_COMMAND, "."], cwd=tmp_path, check=True)
+
+    with Path.open(tmp_path / "hardpy.toml", "rb") as config_file:
+        config = tomli.load(config_file)
+    assert config["title"] == "HardPy config"
+    assert config["frontend"]["host"] == frontend_default_host
+    assert config["database"]["port"] == int(db_default_port)
+
+
+def test_cli_init_empty_directory_uses_defaults(tmp_path: Path):
+    subprocess.run([*HARDPY_COMMAND, "."], cwd=tmp_path, check=True)
+
+    with Path.open(tmp_path / "hardpy.toml", "rb") as config_file:
+        config = tomli.load(config_file)
+    assert config["title"] == "HardPy config"
+    assert config["frontend"]["host"] == frontend_default_host
+    assert config["frontend"]["port"] == int(frontend_default_port)
+    assert config["database"]["port"] == int(db_default_port)
+    assert config["database"]["storage_type"] == storage_type_default
+
+
+def test_cli_init_then_load_config_with_dotenv_and_toml(
+    tmp_path: Path,
+    monkeypatch,
+):
+    (tmp_path / "hardpy.toml").write_text(
+        "title = 'Existing project config'\n"
+        "[database]\n"
+        "user = 'existing-user'\n",
+    )
+    (tmp_path / ".env").write_text(
+        "HARDPY_TITLE='Environment project config'\n"
+        "HARDPY_FRONTEND_HOST=environment.example.test\n",
+    )
+
+    subprocess.run(
+        [*HARDPY_COMMAND, ".", "--database-user", "initialized-user"],
+        cwd=tmp_path,
+        check=True,
+    )
+
+    monkeypatch.chdir(tmp_path)
+    config = ConfigManager().read_config(tmp_path)
+
+    assert config.title == "Environment project config"
+    assert config.frontend.host == "environment.example.test"
+    assert config.database.user == "initialized-user"
+    assert config.database.port == int(db_default_port)
+
+    assert config.database.storage_type.value == storage_type_default

@@ -135,7 +135,7 @@ class TestConfigs(BaseModel):
 class HardpyConfig(BaseSettings, extra="allow"):
     """HardPy configuration."""
 
-    config_file: Path = Field(default=Path("hardpy.toml"), exclude=True)
+    config_file: Path | None = Field(default=None, exclude=True)
 
     title: str = "HardPy config"
     tests_name: str = ""
@@ -177,13 +177,14 @@ class HardpyConfig(BaseSettings, extra="allow"):
         dotenv_settings: PydanticBaseSettingsSource,
         file_secret_settings: PydanticBaseSettingsSource,
     ) -> tuple[PydanticBaseSettingsSource, ...]:
-        toml_path = (
-            init_settings.init_kwargs.get("config_file")
-            or cls.model_fields["config_file"].default
-        )
+        config_file =  init_settings.init_kwargs.get("config_file")
+
+        if config_file is None:
+            return(init_settings,)
+
         toml_settings = TomlConfigSettingsSource(
             settings_cls,
-            toml_file=Path(toml_path),
+            toml_file=Path(config_file),
         )
 
         return (
@@ -256,6 +257,7 @@ class ConfigManager(metaclass=SingletonMeta):
             storage_type (str): Database storage type.
         """
         self._config = HardpyConfig(
+            config_file=None,
             tests_name=tests_name,
             database=DatabaseConfig(
                 user=database_user,
