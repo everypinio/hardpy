@@ -6,7 +6,6 @@ import asyncio
 import contextlib
 import json
 import logging
-import os
 import re
 from concurrent.futures import ThreadPoolExecutor
 from enum import Enum

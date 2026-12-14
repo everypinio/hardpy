@@ -4,12 +4,9 @@ from __future__ import annotations
 
 from enum import Enum
 from logging import getLogger
-from os import getenv
 from pathlib import Path
 
-import tomli
 import tomli_w
-from dotenv import load_dotenv
 from pydantic import (
     AliasChoices,
     BaseModel,

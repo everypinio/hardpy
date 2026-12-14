@@ -34,7 +34,7 @@ from pytest import (
     skip,
 )
 
-from hardpy.common.config import ConfigManager, HardpyConfig
+from hardpy.common.config import ConfigManager
 from hardpy.common.stand_cloud.connector import StandCloudConnector, StandCloudError
 from hardpy.pytest_hardpy.reporter import HookReporter
 from hardpy.pytest_hardpy.result.report_synchronizer.synchronizer import (
