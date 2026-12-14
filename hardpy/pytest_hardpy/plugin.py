@@ -108,7 +108,8 @@ def pytest_addoption(parser: Parser) -> None:
         help="DEPRECATED, UNUSED: internal socket host",
     )
     # TODO (zartavr@gmail.com): Remove Hardpy config related options.
-    # Never used before (see PR305). Define setting in `hardpy.toml` instead.
+    # Should define setting in `hardpy.toml` instead.
+    # Never used before (see [PR-305](https://github.com/everypinio/hardpy/pull/305)).
     # Have to register due to pytest silent fail when these options presented.
     parser.addoption(
         "--hardpy-db-url",
