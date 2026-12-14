@@ -9,7 +9,7 @@ from pathlib import Path
 
 import tomli
 import tomli_w
-from dotenv import load_dotenv
+from dotenv import dotenv_values, load_dotenv
 from pydantic import (
     AliasChoices,
     BaseModel,
@@ -312,6 +312,35 @@ class ConfigManager(metaclass=SingletonMeta):
             return None
         self._config = HardpyConfig(config_file=toml_file)
         return self._config
+
+    def warn_dotenv_overrides(self, env_paths: list[Path]) -> None:
+        """Warn about .env settings that will override hardpy.toml.
+
+        Args:
+            env_paths (list[Path]): Paths to .env files to check.
+        """
+        for env_path in dict.fromkeys(env_paths):
+            if not env_path.is_file():
+                continue
+            values = dotenv_values(env_path)
+            overrides = [
+                f"{key}={value}"
+                for key, value in values.items()
+                if key
+                and key.startswith("HARDPY_")
+                and key != "HARDPY_SC_API_KEY"
+            ]
+            if not overrides:
+                continue
+            msg = "\n".join(
+                [
+                    f"Settings in {env_path} will override hardpy.toml:",
+                    *[f"  {override}" for override in overrides],
+                    "Remove or update them if init values should take effect.",
+                ],
+            )
+            logger.warning(msg)
+
 
     def set_current_test_config(self, config_name: str) -> None:
         """Set current test configuration.

@@ -1,7 +1,9 @@
+import logging
 from pathlib import Path
 
 import tomli
 import tomli_w
+from pytest import LogCaptureFixture
 
 from hardpy.common.config import (
     ConfigManager,
@@ -291,3 +293,32 @@ def test_read_config_success(tmp_path: Path):
         config.stand_cloud.autosync_timeout
         == test_config_data["stand_cloud"]["autosync_timeout"]
     )
+
+
+def test_warn_dotenv_overrides(tmp_path: Path, caplog: LogCaptureFixture):
+    caplog.set_level(logging.WARNING)
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "HARDPY_TITLE='Overridden title'\n"
+        "HARDPY_FRONTEND_HOST=override.example.test\n"
+        "HARDPY_SC_API_KEY=secret-key\n"
+        "SOME_OTHER=value\n",
+    )
+
+    ConfigManager().warn_dotenv_overrides([env_file])
+
+    logged = caplog.text
+    assert "HARDPY_TITLE=Overridden title" in logged
+    assert "HARDPY_FRONTEND_HOST=override.example.test" in logged
+    assert "HARDPY_SC_API_KEY" not in logged
+    assert "SOME_OTHER" not in logged
+    assert str(env_file) in logged
+
+
+def test_warn_dotenv_overrides_no_env(tmp_path: Path, caplog: LogCaptureFixture):
+    caplog.set_level(logging.WARNING)
+    missing_env = tmp_path / ".env"
+
+    ConfigManager().warn_dotenv_overrides([missing_env, tmp_path / "other" / ".env"])
+
+    assert caplog.text == ""

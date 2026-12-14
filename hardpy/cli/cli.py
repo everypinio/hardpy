@@ -155,6 +155,7 @@ def init(  # noqa: PLR0913
 
     # create hardpy.toml
     config_manager.create_config(dir_path)
+    config_manager.warn_dotenv_overrides([dir_path / ".env", Path.cwd() / ".env"])
 
     config = _get_config(dir_path)
     template = TemplateGenerator(config)
