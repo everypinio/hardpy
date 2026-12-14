@@ -428,7 +428,7 @@ def get_json_data() -> dict:
                     "key": doc_id,
                     "value": {"rev": data.get("_rev", "1-0")},
                     "doc": data,
-                }
+                },
             )
 
         return {"rows": rows, "total_rows": len(rows)}
