@@ -4,13 +4,21 @@ from __future__ import annotations
 
 from enum import Enum
 from logging import getLogger
-from os import getenv
 from pathlib import Path
 
-import tomli
 import tomli_w
-from dotenv import load_dotenv
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import (
+    AliasChoices,
+    BaseModel,
+    ConfigDict,
+    Field,
+)
+from pydantic_settings import (
+    BaseSettings,
+    PydanticBaseSettingsSource,
+    SettingsConfigDict,
+    TomlConfigSettingsSource,
+)
 
 from hardpy.common.singleton import SingletonMeta
 
@@ -40,20 +48,12 @@ class DatabaseConfig(BaseModel):
     host: str = "localhost"
     port: int = 5984
     doc_id: str = Field(exclude=True, default="")
-    url: str = Field(exclude=True, default="")
     # This field is relevant only when storage_type is "json"
     storage_path: str = Field(exclude=True, default=".hardpy")
 
-    def model_post_init(self, __context) -> None:  # noqa: ANN001,PYI063
-        """Get database connection url."""
-        self.url = self.get_url()
-
-    def get_url(self) -> str:
-        """Get database connection url.
-
-        Returns:
-            str: database connection url
-        """
+    @property
+    def url(self) -> str:
+        """Build url string from provided config."""
         credentials = f"{self.user}:{self.password}"
         uri = f"{self.host}:{self.port!s}"
         return f"http://{credentials}@{uri}/"
@@ -107,6 +107,7 @@ class StandCloudConfig(BaseModel):
     connection_only: bool = False
     autosync: bool = False
     autosync_timeout: int = 30  # 30 minutes
+    # TODO(zartavr@gmail.com): Should use SecretStr to hide api_key from log
     api_key: str = ""
 
 
@@ -128,33 +129,80 @@ class TestConfigs(BaseModel):
     available: list[str] = []
 
 
-class HardpyConfig(BaseModel, extra="allow"):
+class HardpyConfig(BaseSettings, extra="allow"):
     """HardPy configuration."""
 
-    model_config = ConfigDict(extra="allow")
+    config_file: Path | None = Field(default=None, exclude=True)
 
-    title: str = "HardPy TOML config"
+    title: str = "HardPy Default config"
     tests_name: str = ""
-    database: DatabaseConfig = DatabaseConfig()
-    frontend: FrontendConfig = FrontendConfig()
-    stand_cloud: StandCloudConfig = StandCloudConfig()
+    database: DatabaseConfig = Field(default_factory=DatabaseConfig)
+    frontend: FrontendConfig = Field(default_factory=FrontendConfig)
+    stand_cloud: StandCloudConfig = Field(
+        default_factory=StandCloudConfig,
+        validation_alias=AliasChoices("SC", "stand_cloud"),
+    )
     current_test_config: str = ""
     test_configs: list[TestConfig] = []
 
     def model_post_init(self, __context) -> None:  # noqa: ANN001,PYI063
         """Get database document name."""
+        # TODO(zartavr@gmail.com): Move doc_id to toplevel HardpyConfig
+        # to prevent model post_init mutation.
         self.database.doc_id = self.get_doc_id()
 
     def get_doc_id(self) -> str:
         """Update database document name."""
         return f"{self.frontend.host}_{self.frontend.port}"
 
+    @property
+    def api_url(self) -> str:
+        """Build API URL."""
+        return f"http://{self.frontend.host}:{self.frontend.port}/api"
+
+    model_config = SettingsConfigDict(
+        extra="allow",
+        env_file=".env",
+        env_prefix="HARDPY_",
+        env_prefix_target="all",
+        env_nested_delimiter="_",
+        env_nested_max_split=1,
+        frozen=False,
+    )
+
+    @classmethod
+    def settings_customise_sources(  # noqa: D102
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        config_file = init_settings.init_kwargs.get("config_file")
+
+        if config_file is None:
+            return (init_settings,)
+
+        toml_settings = TomlConfigSettingsSource(
+            settings_cls,
+            toml_file=Path(config_file),
+        )
+
+        return (
+            init_settings,
+            env_settings,
+            dotenv_settings,
+            toml_settings,
+            file_secret_settings,
+        )
+
 
 class ConfigManager(metaclass=SingletonMeta):
     """HardPy configuration manager."""
 
     def __init__(self) -> None:
-        self._config = HardpyConfig()
+        self._config: HardpyConfig | None = None
         self._tests_path = Path.cwd()
 
     @property
@@ -210,21 +258,28 @@ class ConfigManager(metaclass=SingletonMeta):
             sc_api_key (str): StandCloud API key.
             storage_type (str): Database storage type.
         """
-        self._config.tests_name = tests_name
-        self._config.frontend.host = frontend_host
-        self._config.frontend.port = frontend_port
-        self._config.frontend.language = frontend_language
-        self._config.database.user = database_user
-        self._config.database.storage_type = StorageType(storage_type)
-        self._config.database.password = database_password
-        self._config.database.host = database_host
-        self._config.database.port = database_port
-        self._config.database.doc_id = self._config.get_doc_id()
-        self._config.database.url = self._config.database.get_url()
-        self._config.stand_cloud.address = sc_address
-        self._config.stand_cloud.connection_only = sc_connection_only
-        self._config.stand_cloud.autosync = sc_autosync
-        self._config.stand_cloud.api_key = sc_api_key
+        self._config = HardpyConfig(
+            config_file=None,
+            tests_name=tests_name,
+            database=DatabaseConfig(
+                user=database_user,
+                password=database_password,
+                host=database_host,
+                port=database_port,
+                storage_type=StorageType(storage_type),
+            ),
+            frontend=FrontendConfig(
+                host=frontend_host,
+                port=frontend_port,
+                language=frontend_language,
+            ),
+            stand_cloud=StandCloudConfig(
+                address=sc_address,
+                connection_only=sc_connection_only,
+                autosync=sc_autosync,
+                api_key=sc_api_key,
+            ),
+        )
 
     def create_config(self, parent_dir: Path) -> None:
         """Create HardPy configuration.
@@ -233,7 +288,9 @@ class ConfigManager(metaclass=SingletonMeta):
             parent_dir (Path): Configuration file parent directory.
         """
         # test_config is filled in by the user as an array
-        config_str = tomli_w.dumps(self._config.model_dump(exclude="test_configs"))
+        config_str = tomli_w.dumps(
+            self._config.model_dump(exclude={"test_configs": True}),
+        )
         with Path.open(parent_dir / "hardpy.toml", "w") as file:
             file.write(config_str)
 
@@ -249,28 +306,9 @@ class ConfigManager(metaclass=SingletonMeta):
         self._tests_path = toml_path
         toml_file = toml_path / "hardpy.toml"
         if not toml_file.exists():
-            # TODO (xorialexandrov): Add a log that cannot cause tests to fail
-            return None
-        try:
-            with Path.open(toml_path / "hardpy.toml", "rb") as f:
-                toml_data = tomli.load(f)
-        except tomli.TOMLDecodeError as exc:
-            msg = f"Error parsing TOML: {exc}"
-            logger.exception(msg)
-            return None
-
-        try:
-            self._config = HardpyConfig(**toml_data)
-        except ValidationError:
-            logger.exception("Error parsing TOML")
-            return None
-        if not load_dotenv(Path(self._tests_path / ".env")):
-            load_dotenv()
-
-        sc_api_key = getenv("HARDPY_SC_API_KEY")
-        self._config.stand_cloud.api_key = (
-            sc_api_key if sc_api_key is not None else self._config.stand_cloud.api_key
-        )
+            error_msg = f"{toml_file} does not exists."
+            raise FileExistsError(error_msg)
+        self._config = HardpyConfig(config_file=toml_file)
         return self._config
 
     def set_current_test_config(self, config_name: str) -> None:
