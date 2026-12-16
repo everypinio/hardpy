@@ -152,8 +152,10 @@ hardpy run         # reads tests/hardpy.toml and tests/.env
 
 Fields of the `hardpy.toml` sections can be set by environment variables
 or by lines in the `.env` file.
-The variable name starts with the `HARDPY_` prefix.
 
+> Fields with a nesting level greater than one (like `frontend.model_results.enable`) cannot be set using environment variables.
+
+List of environment variables
 ```
 # Top-level
 HARDPY_TITLE="Hardpy env config"
