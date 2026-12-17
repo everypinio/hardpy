@@ -4,6 +4,14 @@ Versions follow [Semantic Versioning](https://semver.org/): `<major>.<minor>.<pa
 
 ## Unreleased
 
+- Refactor cli based on HardpyConfig changes:
+  [[PR-308](https://github.com/everypinio/hardpy/pull/308)]
+- Use pydantic-settings for HardpyConfig management:
+  - `hardpy.toml` is now mandatory for `--hardpy-pt`
+  - Deprecate pytest options that modify config (PR-305 is reverted in fact)
+  - Prevent config mutations inside test run in `get_hardpy_config()`
+  - Calculated fields of config models replace with properties to prevent post init modification
+  [[PR-307](https://github.com/everypinio/hardpy/pull/307)]
 - Store pytest hardpy config option to `ConfigManager`
   [[PR-305](https://github.com/everypinio/hardpy/pull/305)]
 - Fix loading configuration file `hardpy.toml` in `test_plugin`
