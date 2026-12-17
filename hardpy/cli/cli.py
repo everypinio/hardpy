@@ -155,7 +155,7 @@ def init(  # noqa: PLR0913
     # create hardpy.toml
     config_manager.create_config(dir_path)
 
-    config = _get_config(dir_path)
+    config = _load_config(dir_path)
     template = TemplateGenerator(config)
 
     files = {}
@@ -181,8 +181,7 @@ def run(tests_dir: Annotated[Optional[str], typer.Argument()] = None) -> None:
     Args:
         tests_dir (Optional[str]): Test directory. Current directory by default
     """
-    config = _get_config(tests_dir)
-    _validate_config(config)
+    config = _load_config(tests_dir)
 
     print("\nLaunch the HardPy operator panel...")
 
@@ -226,9 +225,9 @@ def start(
     context_args = getattr(ctx, "hardpy_args", [])
     all_args = arg + context_args
 
-    config = _get_config(tests_dir, validate=True)
+    config = _load_config(tests_dir, check_running_match=True)
     query_args = "&".join([f"args={urllib.parse.quote(a)}" for a in all_args])
-    url = f"http://{config.frontend.host}:{config.frontend.port}/api/start?{query_args}"
+    url = f"{config.api_url}/start?{query_args}"
     _request_hardpy(url)
 
 
@@ -239,8 +238,8 @@ def stop(tests_dir: Annotated[Optional[str], typer.Argument()] = None) -> None:
     Args:
         tests_dir (Optional[str]): Test directory. Current directory by default
     """
-    config = _get_config(tests_dir, validate=True)
-    url = f"http://{config.frontend.host}:{config.frontend.port}/api/stop"
+    config = _load_config(tests_dir, check_running_match=True)
+    url = f"{config.api_url}/stop"
     _request_hardpy(url)
 
 
@@ -251,8 +250,8 @@ def status(tests_dir: Annotated[Optional[str], typer.Argument()] = None) -> None
     Args:
         tests_dir (Optional[str]): Test directory. Current directory by default
     """
-    config = _get_config(tests_dir, validate=True)
-    url = f"http://{config.frontend.host}:{config.frontend.port}/api/status"
+    config = _load_config(tests_dir, check_running_match=True)
+    url = f"{config.api_url}/status"
     _request_hardpy(url)
 
 
@@ -323,12 +322,15 @@ def sc_sync(
     except ValueError:
         print("Timeout must be a number.")
         sys.exit()
-    config = _get_config(tests_dir, validate=True)
-    url = f"http://{config.frontend.host}:{config.frontend.port}/api/stand_cloud_sync"
+    config = _load_config(tests_dir, check_running_match=True)
+    url = f"{config.api_url}/stand_cloud_sync"
     return _request_hardpy(url, timeout=_timeout)
 
 
-def _get_config(tests_dir: str | None = None, validate: bool = False) -> HardpyConfig:
+def _load_config(
+    tests_dir: str | None = None,
+    check_running_match: bool = False,
+) -> HardpyConfig:
     dir_path = Path.cwd() / tests_dir if tests_dir else Path.cwd()
     config_manager = ConfigManager()
     config = config_manager.read_config(dir_path)
@@ -337,36 +339,30 @@ def _get_config(tests_dir: str | None = None, validate: bool = False) -> HardpyC
         print(f"Config at path {dir_path} not found.")
         sys.exit()
 
-    if validate:
-        _validate_running_config(config, dir_path)
+    if check_running_match:
+        _compare_with_running(config, dir_path)
 
     return config
 
 
-def _validate_running_config(config: HardpyConfig, tests_dir: str) -> None:
-    url = f"http://{config.frontend.host}:{config.frontend.port}/api/hardpy_config"
-    error_msg = f"HardPy in directory {tests_dir} does not run."
+def _compare_with_running(config: HardpyConfig, tests_dir: str) -> None:
+    url = f"{config.api_url}/hardpy_config"
     try:
         response = requests.get(url, timeout=2)
     except Exception:
+        error_msg = f"HardPy in directory {tests_dir} does not run."
         print(error_msg)
         sys.exit()
 
     running_config: dict = response.json()
     loaded_config = config.model_dump(mode="json")
     if loaded_config != running_config:
-        print(error_msg)
-        sys.exit()
-
-
-def _validate_config(config: HardpyConfig) -> None:
-    if config.stand_cloud.autosync:
-        if config.stand_cloud.autosync_timeout < 1:
-            print("StandCloud autosync timeout must be greater than 0.")
-            sys.exit()
-        if not config.stand_cloud.api_key:
-            print("StandCloud API key is empty.")
-            sys.exit()
+        msg = (
+            f"Hardpy configurations from {tests_dir} and "
+            "from running Hardpy server does not match. "
+            "A restart `hardpy run` may be required."
+        )
+        print(msg)
 
 
 def _request_hardpy(url: str, timeout: int = 5) -> str:

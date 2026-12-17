@@ -1,7 +1,9 @@
 from pathlib import Path
 
+import pytest
 import tomli
 import tomli_w
+from pydantic import ValidationError
 
 from hardpy.common.config import (
     ConfigManager,
@@ -129,6 +131,22 @@ def test_reports_storage_menu_config():
 def test_stand_cloud_config():
     config = StandCloudConfig()
     assert config.address == stand_cloud_default_addr
+
+
+def test_stand_cloud_config_empty_key():
+    with pytest.raises(ValidationError):
+        StandCloudConfig(api_key=None)
+
+    with pytest.raises(ValidationError):
+        StandCloudConfig(api_key=123)
+
+
+def test_stand_cloud_config_sync_timeout():
+    with pytest.raises(ValidationError):
+        StandCloudConfig(autosync_timeout=-10)
+
+    with pytest.raises(ValidationError):
+        StandCloudConfig(autosync_timeout=0)
 
 
 def test_hardpy_config():
@@ -264,10 +282,7 @@ def test_read_config_success(tmp_path: Path):
         config.frontend.measurement_display
         == test_config_data["frontend"]["measurement_display"]
     )
-    assert (
-        config.frontend.auto_scroll
-        == test_config_data["frontend"]["auto_scroll"]
-    )
+    assert config.frontend.auto_scroll == test_config_data["frontend"]["auto_scroll"]
     assert (
         config.frontend.reports_storage_menu.show_standcloud
         == test_config_data["frontend"]["reports_storage_menu"]["show_standcloud"]
