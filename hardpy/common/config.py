@@ -12,6 +12,8 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    PositiveInt,
+    SecretStr,
 )
 from pydantic_settings import (
     BaseSettings,
@@ -107,9 +109,8 @@ class StandCloudConfig(BaseModel):
     address: str = "standcloud.everypin.io"
     connection_only: bool = False
     autosync: bool = False
-    autosync_timeout: int = 30  # 30 minutes
-    # TODO(zartavr@gmail.com): Should use SecretStr to hide api_key from log
-    api_key: str = ""
+    autosync_timeout: PositiveInt = 30  # 30 minutes
+    api_key: SecretStr = SecretStr("")
 
 
 class TestConfig(BaseModel):
@@ -290,7 +291,9 @@ class ConfigManager(metaclass=SingletonMeta):
         """
         # test_config is filled in by the user as an array
         config_str = tomli_w.dumps(
-            self._config.model_dump(exclude={"test_configs": True}),
+            self._config.model_dump(
+                exclude={"test_configs": True, "stand_cloud": {"api_key": True}},
+            ),
         )
         with Path.open(parent_dir / "hardpy.toml", "w") as file:
             file.write(config_str)
