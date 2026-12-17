@@ -38,6 +38,7 @@
         "tzlocal~=5.2",
         "uuid6",
         "python-dotenv",
+        "pydantic-settings>=2.15.0, <2.16.0",
 
         # Frontend
         "fastapi>=0.100.1",

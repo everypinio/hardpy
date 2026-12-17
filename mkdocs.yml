@@ -67,6 +67,7 @@ nav:
       - Hello HardPy: examples/hello_hardpy.md
       - HardPy launch: examples/hardpy_launch.md
       - Launch arguments: examples/launch_arguments.md
+      - Launch arguments: examples/config_sources.md
       - Attempts: examples/attempts.md
       - Critical test: examples/critical_test.md
       - Operator message: examples/operator_msg.md
