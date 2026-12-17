@@ -28,7 +28,7 @@ def test_sc_enabled():
     if config.stand_cloud.api_key == "example-key":
         assert False, "API key stored in repository"  # noqa: B011, PT015
     if config.stand_cloud.api_key == "hidden-from-git-example-key":
-        hardpy.set_message("API key stored in .env (added in .gitignore) - Good")
+        hardpy.set_message("API key stored in .env (added to .gitignore) - Good")
         assert True
     if config.stand_cloud.api_key == "cd-friendly-hidden-from-git-example-key":
         hardpy.set_message("API key as environment variable - Good")

@@ -1,5 +1,5 @@
 title = "HardPy Default config"
-tests_name = "Hello from TOML"
+tests_name = "Hello from TOML"  # <--- Header of test plan in operator panel 
 current_test_config = ""
 
 [database]
@@ -11,7 +11,7 @@ port = 5984
 
 [frontend]
 host = "localhost"
-port = 8000
+port = 8000                # <--- Operator panel and hardpy API port  
 language = "en"
 full_size_button = false
 sound_on = false
@@ -35,4 +35,4 @@ address = "standcloud.everypin.io"
 connection_only = false
 autosync = false
 autosync_timeout = 30
-api_key = "example-key"
+api_key = "example-key"            # <--- StandCloud API key, which we want to hide
