@@ -14,7 +14,14 @@ from uvicorn import run as uvicorn_run
 
 from hardpy import __version__ as hardpy_version
 from hardpy.cli.template import TemplateGenerator
-from hardpy.common.config import ConfigManager, HardpyConfig
+from hardpy.common.config import (
+    ConfigManager,
+    DatabaseConfig,
+    FrontendConfig,
+    HardpyConfig,
+    StandCloudConfig,
+    StorageType,
+)
 from hardpy.common.stand_cloud import (
     StandCloudConnector,
     StandCloudError,
@@ -29,7 +36,7 @@ if __debug__:
     disable_warnings(InsecureRequestWarning)
 
 cli = typer.Typer(add_completion=False)
-default_config = HardpyConfig()
+default_config = HardpyConfig(config_file=None)
 
 
 def version_callback(value: bool) -> None:
@@ -128,36 +135,43 @@ def init(  # noqa: PLR0913
         sc_api_key (str | None): StandCloud API key
         storage_type (str): Storage type, "json" or "couchdb", "couchdb" by default
     """
-    dir_path = Path(Path.cwd() / tests_dir if tests_dir else "tests")
-    config_manager = ConfigManager()
-    config_manager.init_config(
-        tests_name=tests_name if tests_name else dir_path.name,
-        database_user=database_user,
-        database_password=database_password,
-        database_host=database_host,
-        database_port=database_port,
-        frontend_host=frontend_host,
-        frontend_port=frontend_port,
-        frontend_language=default_config.frontend.language,
-        sc_address=sc_address,
-        sc_connection_only=sc_connection_only,
-        sc_autosync=sc_autosync,
-        sc_api_key=sc_api_key,
-        storage_type=storage_type,
-    )
     # create tests directory
+    dir_path = Path(Path.cwd() / tests_dir if tests_dir else "tests")
     Path.mkdir(dir_path, exist_ok=True, parents=True)
+
+    config = HardpyConfig(
+        config_file=None,
+        tests_name=tests_name,
+        database=DatabaseConfig(
+            user=database_user,
+            password=database_password,
+            host=database_host,
+            port=database_port,
+            storage_type=StorageType(storage_type),
+        ),
+        frontend=FrontendConfig(
+            host=frontend_host,
+            port=frontend_port,
+        ),
+        stand_cloud=StandCloudConfig(
+            address=sc_address,
+            connection_only=sc_connection_only,
+            autosync=sc_autosync,
+            api_key=sc_api_key,
+        ),
+    )
+
+    config_manager = ConfigManager()
+    config_manager.init_config(config)
+
+    # create hardpy.toml
+    config_manager.create_config(dir_path)
 
     if create_database:
         # create database directory
         Path.mkdir(dir_path / "database", exist_ok=True, parents=True)
 
-    # create hardpy.toml
-    config_manager.create_config(dir_path)
-
-    config = _load_config(dir_path)
     template = TemplateGenerator(config)
-
     files = {}
 
     if create_database:
