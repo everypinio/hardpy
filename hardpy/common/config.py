@@ -69,6 +69,16 @@ class ReportsStorageMenuConfig(BaseModel):
     check_standcloud: bool = True
 
 
+class ModalResultConfig(BaseModel):
+    """Modal result configuration."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    enable: bool = False
+    auto_dismiss_pass: bool = True
+    auto_dismiss_timeout: int = 5
+
+
 class FrontendConfig(BaseModel):
     """Frontend configuration."""
 
@@ -83,21 +93,13 @@ class FrontendConfig(BaseModel):
     measurement_display: bool = True
     test_history: bool = False
     auto_scroll: bool = False
-    modal_result: ModalResultConfig = Field(default_factory=lambda: ModalResultConfig())
+    modal_result: ModalResultConfig = Field(
+        default_factory=ModalResultConfig,
+    )
     reports_storage_menu: ReportsStorageMenuConfig = Field(
-        default_factory=lambda: ReportsStorageMenuConfig(),
+        default_factory=ReportsStorageMenuConfig,
     )
     debug: bool = False
-
-
-class ModalResultConfig(BaseModel):
-    """Modal result configuration."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    enable: bool = False
-    auto_dismiss_pass: bool = True
-    auto_dismiss_timeout: int = 5
 
 
 class StandCloudConfig(BaseModel):
