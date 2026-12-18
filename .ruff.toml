@@ -87,7 +87,3 @@ indent-width = 4
             "BLE001"  # bare except
         ]
         "hardpy/cli/template.py" = ["D102"]
-        "hardpy/common/stand_cloud/registration.py" = [
-            "T201",     # using print
-            "E501"      # enable long lines
-        ]
