@@ -100,6 +100,7 @@ def init(  # noqa: PLR0913
         default=default_config.stand_cloud.autosync,
         help="Enable StandCloud auto syncronization.",
     ),
+    # TODO (zartavr@gmail.com): api_key should be dumped to .env instead of `hardpy.toml`
     sc_api_key: str | None = typer.Option(
         default=default_config.stand_cloud.api_key,
         help="Specify a StandCloud API key.",
@@ -256,6 +257,7 @@ def status(tests_dir: Annotated[Optional[str], typer.Argument()] = None) -> None
     _request_hardpy(url)
 
 
+# TODO (zartavr@gmail.com): Remove outdated CLI command
 @cli.command()
 def sc_login(
     address: Annotated[str, typer.Argument()],
@@ -274,34 +276,23 @@ def sc_login(
         address (str): StandCloud address
         check (bool): Check StandCloud connection
     """
-    try:
-        sc_connector = StandCloudConnector(address)
-    except StandCloudError as exc:
-        print(str(exc))
-        sys.exit()
-
-    if check:
-        try:
-            sc_connector.healthcheck()
-        except StandCloudError:
-            print("StandCloud connection failed")
-            sys.exit()
-        print("StandCloud connection success")
-    else:
-        auth_login(sc_connector)
+    print(
+        "Login process is deprecated. "
+        "StandCloud integration instructions provided here: "
+        "https://everypinio.github.io/hardpy/documentation/stand_cloud/",
+    )
+    sys.exit()
 
 
+# TODO (zartavr@gmail.com): Remove outdated CLI command
 @cli.command()
 def sc_logout(address: Annotated[str, typer.Argument()]) -> None:
-    """Logout HardPy from StandCloud account.
-
-    Args:
-        address (str): StandCloud address
-    """
-    if auth_logout(address):
-        print(f"HardPy logout success from {address}")
-    else:
-        print(f"HardPy logout failed from {address}")
+    print(
+        "Command is deprecated. "
+        "StandCloud integration instructions provided here: "
+        "https://everypinio.github.io/hardpy/documentation/stand_cloud/",
+    )
+    sys.exit()
 
 
 @cli.command()

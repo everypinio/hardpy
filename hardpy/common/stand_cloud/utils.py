@@ -18,9 +18,9 @@ class StandCloudAddr(NamedTuple):
 
     domain: str
     api: str
-    token: str
-    auth: str
-    device: str
+    token: str | None = None
+    auth: str | None = None
+    device: str | None = None
 
 
 class StandCloudAPIMode(str, Enum):
