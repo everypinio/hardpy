@@ -15,12 +15,6 @@ from uvicorn import run as uvicorn_run
 from hardpy import __version__ as hardpy_version
 from hardpy.cli.template import TemplateGenerator
 from hardpy.common.config import ConfigManager, HardpyConfig
-from hardpy.common.stand_cloud import (
-    StandCloudConnector,
-    StandCloudError,
-    login as auth_login,
-    logout as auth_logout,
-)
 
 if __debug__:
     from urllib3 import disable_warnings
