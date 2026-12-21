@@ -16,7 +16,9 @@ from urllib.parse import unquote
 from fastapi import FastAPI, Query, Request
 from fastapi.staticfiles import StaticFiles
 
+from hardpy.common.components import build_sc_connector
 from hardpy.common.config import ConfigManager, StorageType
+from hardpy.common.stand_cloud.token_manager import TokenManagerRam
 from hardpy.hardpy_panel.storage_status import build_storage_status
 from hardpy.pytest_hardpy.pytest_wrapper import PyTestWrapper
 from hardpy.pytest_hardpy.result.report_synchronizer import StandCloudSynchronizer
@@ -37,15 +39,22 @@ async def lifespan_sync_scheduler(app: FastAPI) -> AsyncGenerator[Any, Any]:
     """Manages the lifecycle events (startup and shutdown) for background tasks."""
     # Start StandCloud synchronization if enabled
     config_manager = ConfigManager()
-    sc_autosync = config_manager.config.stand_cloud.autosync
-    if sc_autosync:
-        autosync_timeout = config_manager.config.stand_cloud.autosync_timeout
-        app.state.sync_task = asyncio.create_task(sync_stand_cloud(autosync_timeout))
+    sc_config = config_manager.config.stand_cloud
+    if sc_config.autosync:
+        app.state.sc_connector = build_sc_connector(
+            sc_config,
+            TokenManagerRam(),
+        )
+        app.state.sc_synchronizer = StandCloudSynchronizer(app.state.sc_connector)
+
+        app.state.sync_task = asyncio.create_task(
+            sync_stand_cloud(sc_config.autosync_timeout),
+        )
 
     yield
 
     # Cleanup on shutdown
-    if sc_autosync and hasattr(app.state, "sync_task"):
+    if sc_config.autosync and hasattr(app.state, "sync_task"):
         app.state.sync_task.cancel()
         await asyncio.gather(app.state.sync_task, return_exceptions=True)
         logger.info("Cancelled StandCloud synchronization task.")
@@ -58,7 +67,6 @@ async def lifespan_sync_scheduler(app: FastAPI) -> AsyncGenerator[Any, Any]:
 # Initialize application state
 app = FastAPI(lifespan=lifespan_sync_scheduler)
 app.state.pytest_wrp = PyTestWrapper()
-app.state.sc_synchronizer = StandCloudSynchronizer()
 app.state.executor = ThreadPoolExecutor(max_workers=1)
 app.state.manual_collect_mode = False
 app.state.selected_tests = []
