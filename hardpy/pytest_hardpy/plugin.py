@@ -36,6 +36,7 @@ from pytest import (
 
 from hardpy.common.config import ConfigManager, StandCloudConfig
 from hardpy.common.stand_cloud.connector import StandCloudConnector, StandCloudError
+from hardpy.common.stand_cloud.token_manager import TokenManagerRam
 from hardpy.pytest_hardpy.reporter import HookReporter
 from hardpy.pytest_hardpy.result.report_synchronizer.synchronizer import (
     StandCloudSynchronizer,
@@ -163,6 +164,7 @@ class HardpyPlugin:
         self._is_critical_not_passed = False
         self._sc_syncronizer: StandCloudSynchronizer | None = None
         self._sc_connector: StandCloudConnector | None = None
+        self._token_manager: TokenManagerRam = TokenManagerRam()
 
         if system() == "Windows":
             signal.signal(signal.SIGBREAK, self._stop_handler)  # type: ignore
@@ -455,9 +457,16 @@ class HardpyPlugin:
     # Not hooks
 
     def _setup_sc_connector(self, sc_config: StandCloudConfig) -> None:
+        token = None
+        if self._token_manager.read_access_token():
+            token = self._token_manager.api_key
+        else:
+            token = sc_config.api_key
+            self._token_manager.save_token(token)
+
         self._sc_connector = StandCloudConnector(
             addr=sc_config.address,
-            api_key=sc_config.api_key,
+            api_key=token,
             verify_ssl=sc_config.verify_ssl,
             timeout_sec=sc_config.resp_timeout_sec,
         )
