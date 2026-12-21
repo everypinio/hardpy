@@ -4,10 +4,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import requests.exceptions as req_exc
 from oauthlib.oauth2.rfc6749.errors import OAuth2Error
-from requests.exceptions import ConnectionError, HTTPError  # noqa: A004
 
-from hardpy.common.config import ConfigManager
 from hardpy.common.stand_cloud.connector import StandCloudConnector, StandCloudError
 
 if TYPE_CHECKING:
@@ -19,21 +18,15 @@ if TYPE_CHECKING:
 class StandCloudLoader:
     """StandCloud report generator."""
 
-    def __init__(self, address: str | None = None) -> None:
+    def __init__(self, sc_connector: StandCloudConnector) -> None:
         """Create StandCLoud loader.
 
         Args:
-            address (str | None, optional): StandCloud address.
-                     Defaults to None (the value is taken from the.toml).
-                     Can be used outside of HardPy applications.
+            sc_connector (StandCloudConnector): StandCloud API factory
         """
-        self._verify_ssl = not __debug__
-        config_manager = ConfigManager()
-        sc_addr = address if address else config_manager.config.stand_cloud.address
-        api_key = config_manager.config.stand_cloud.api_key
-        self._sc_connector = StandCloudConnector(sc_addr, api_key=api_key)
+        self._sc_connector = sc_connector
 
-    def load(self, report: ResultRunStore, timeout: int = 20) -> Response:
+    def load(self, report: ResultRunStore) -> Response:
         """Load report to the StandCloud.
 
         Args:
@@ -49,21 +42,19 @@ class StandCloudLoader:
         """
         try:
             api = self._sc_connector.get_api("test_report")
-        except ConnectionError as exc:
+        except req_exc.ConnectionError as exc:
             raise StandCloudError(str(exc)) from exc
         sc_report = self._convert_to_sc_format(report)
 
         try:
             resp = api.post(
-                verify=self._verify_ssl,
                 json=sc_report.model_dump(),
-                timeout=timeout,
             )
-        except (RuntimeError, ConnectionError) as exc:
+        except (RuntimeError, req_exc.ConnectionError) as exc:
             raise StandCloudError(str(exc)) from exc
         except OAuth2Error as exc:
             raise StandCloudError(exc.description) from exc
-        except HTTPError as exc:
+        except req_exc.HTTPError as exc:
             return exc.response  # type: ignore
 
         return resp

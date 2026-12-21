@@ -14,14 +14,16 @@ from hardpy.pytest_hardpy.result.report_loader.stand_cloud_loader import (
 )
 
 if TYPE_CHECKING:
+    from hardpy.common.stand_cloud import StandCloudConnector
     from hardpy.pytest_hardpy.db.schema import ResultRunStore
 
 
 class StandCloudSynchronizer:
     """Synchronize reports with StandCloud."""
 
-    def __init__(self) -> None:
+    def __init__(self, sc_connector: StandCloudConnector) -> None:
         self._tempstore: TempStore | None = None
+        self._sc_connector: StandCloudConnector = sc_connector
 
     @property
     def _get_tempstore(self) -> TempStore:
@@ -129,15 +131,5 @@ class StandCloudSynchronizer:
         return msg
 
     def _create_sc_loader(self) -> StandCloudLoader:
-        loader = StandCloudLoader()
-        response = loader.healthcheck()
-        if response.status_code != HTTPStatus.OK:
-            url = response.url
-            code = response.status_code
-            msg = f"StandCloud healthcheck at {url} is unavailable, status code: {code}"
-            raise StandCloudError(msg)
-        # if the response.text contains invalid page data but status code is 200:
-        if response.status_code == HTTPStatus.OK and response.text != "{}":
-            msg = f"StandCloud healthcheck at {response.url} is unavailable"
-            raise StandCloudError(msg)
-        return loader
+        self._sc_connector.healthcheck()
+        return StandCloudLoader(sc_connector=self._sc_connector)

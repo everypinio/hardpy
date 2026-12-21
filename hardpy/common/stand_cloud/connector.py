@@ -2,17 +2,18 @@
 # GNU General Public License v3.0 (see LICENSE or https://www.gnu.org/licenses/gpl-3.0.txt)
 from __future__ import annotations
 
+from http import HTTPStatus
 from logging import getLogger
 from typing import TYPE_CHECKING
 
 import requests
-from pydantic import SecretStr
 from requests_oauth2client import ApiClient
 
 from hardpy.common.stand_cloud.exception import StandCloudError
 from hardpy.common.stand_cloud.utils import StandCloudAPIMode, StandCloudAddr
 
 if TYPE_CHECKING:
+    from pydantic import SecretStr
     from requests import Response
 
 
@@ -24,7 +25,7 @@ class StandCloudConnector:
         addr: str = "standcloud.everypin.io",
         api_mode: StandCloudAPIMode = StandCloudAPIMode.HARDPY,
         api_version: int = 1,
-        api_key: str | None = None,
+        api_key: SecretStr | None = None,
         verify_ssl: bool = True,
         timeout_sec: int | None = 10,
     ) -> None:
@@ -86,17 +87,30 @@ class StandCloudConnector:
         api = self._get_api("healthcheck")
 
         try:
-            resp = api.get()
+            response = api.get()
         except Exception as exc:
             raise StandCloudError(exc) from exc
 
-        return resp
+        if response.status_code != HTTPStatus.OK:
+            url = response.url
+            code = response.status_code
+            msg = f"StandCloud healthcheck at {url} is unavailable, status code: {code}"
+            raise StandCloudError(msg)
+
+        # if the response.text contains invalid page data but status code is 200:
+        if response.status_code == HTTPStatus.OK and response.text != "{}":
+            msg = f"StandCloud healthcheck at {response.url} is unavailable"
+            raise StandCloudError(msg)
+
+        return response
 
     def _get_api(self, endpoint: str) -> ApiClient:
         session = requests.Session()
         # Is StandCloud has non-auth access?
         if self._token is not None:
-            session.headers["Authorization"] = f"Bearer {self._token_manager.api_key}"
+            session.headers["Authorization"] = (
+                f"Bearer {self._token.get_secret_value()}"
+            )
 
         return ApiClient(
             f"{self._addr.api}/{endpoint}",
