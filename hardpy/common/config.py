@@ -110,7 +110,9 @@ class StandCloudConfig(BaseModel):
     connection_only: bool = False
     autosync: bool = False
     autosync_timeout: PositiveInt = 30  # 30 minutes
+    resp_timeout_sec: PositiveInt = 10
     api_key: SecretStr = SecretStr("")
+    verify_ssl: bool = True
 
 
 class TestConfig(BaseModel):

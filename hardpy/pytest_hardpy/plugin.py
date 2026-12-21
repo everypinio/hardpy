@@ -34,7 +34,7 @@ from pytest import (
     skip,
 )
 
-from hardpy.common.config import ConfigManager
+from hardpy.common.config import ConfigManager, StandCloudConfig
 from hardpy.common.stand_cloud.connector import StandCloudConnector, StandCloudError
 from hardpy.pytest_hardpy.reporter import HookReporter
 from hardpy.pytest_hardpy.result.report_synchronizer.synchronizer import (
@@ -161,7 +161,8 @@ class HardpyPlugin:
         self._dependencies = {}
         self._tests_name: str = ""
         self._is_critical_not_passed = False
-        self._sc_syncronizer = StandCloudSynchronizer()
+        self._sc_syncronizer: StandCloudSynchronizer | None = None
+        self._sc_connector: StandCloudConnector | None = None
 
         if system() == "Windows":
             signal.signal(signal.SIGBREAK, self._stop_handler)  # type: ignore
@@ -206,6 +207,8 @@ class HardpyPlugin:
         config.addinivalue_line("markers", "critical")
         config.addinivalue_line("markers", "case_group")
         config.addinivalue_line("markers", "module_group")
+
+        self._setup_sc_connector(config_manager.config.stand_cloud)
 
         # must be init after config data is set
         is_clear_database = config.getoption("--hardpy-clear-database")
@@ -299,23 +302,8 @@ class HardpyPlugin:
         # running tests depends on a connection to StandCloud
         if config_manager.config.stand_cloud.connection_only:
             try:
-                sc_connector = StandCloudConnector(
-                    addr=config_manager.config.stand_cloud.address,
-                    api_key=config_manager.config.stand_cloud.api_key,
-                )
-            except StandCloudError as exc:
-                msg = str(exc)
-                self._reporter.set_alert(msg)
-                self._reporter.update_db_by_doc()
-                exit(msg, ExitCode.INTERNAL_ERROR)
-            try:
-                sc_connector.healthcheck()
-            except Exception:  # noqa: BLE001
-                addr = config_manager.config.stand_cloud.address
-                msg = (
-                    f"StandCloud service at the address {addr} "
-                    "not available or HardPy user is not authorized"
-                )
+                self._sc_connector.healthcheck()
+            except StandCloudError:
                 self._reporter.set_alert(msg)
                 self._reporter.update_db_by_doc()
                 exit(msg, ExitCode.INTERNAL_ERROR)
@@ -465,6 +453,14 @@ class HardpyPlugin:
         return copy.deepcopy(request.config.stash[_start_args_key])
 
     # Not hooks
+
+    def _setup_sc_connector(self, sc_config: StandCloudConfig) -> None:
+        self._sc_connector = StandCloudConnector(
+            addr=sc_config.address,
+            api_key=sc_config.api_key,
+            verify_ssl=sc_config.verify_ssl,
+            timeout_sec=sc_config.resp_timeout_sec,
+        )
 
     def _stop_handler(self, signum: int, frame: Any) -> None:  # noqa: ANN401, ARG002
         exit("Tests stopped by user", ExitCode.INTERRUPTED)
