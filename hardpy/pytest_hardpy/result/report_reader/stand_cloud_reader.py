@@ -33,7 +33,6 @@ class StandCloudReader:
         Args:
             sc_connector (StandCloudConnector): StandCloud connector
         """
-        self._verify_ssl = not __debug__
         self._sc_connector = sc_connector
 
     def request(self, endpoint: str, params: dict[str, Any] | None = None) -> Response:
@@ -91,7 +90,7 @@ class StandCloudReader:
     def _request(self, endpoint: str, params: dict[str, Any] | None = None) -> Response:
         api = self._build_api(endpoint=endpoint, params=params)
         try:
-            resp = api.get(verify=self._verify_ssl)
+            resp = api.get()
         except RuntimeError as exc:
             raise StandCloudError(str(exc)) from exc
         except OAuth2Error as exc:
