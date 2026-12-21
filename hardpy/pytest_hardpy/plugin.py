@@ -34,7 +34,8 @@ from pytest import (
     skip,
 )
 
-from hardpy.common.config import ConfigManager, StandCloudConfig
+from hardpy.common.components import build_sc_connector
+from hardpy.common.config import ConfigManager
 from hardpy.common.stand_cloud.connector import StandCloudConnector, StandCloudError
 from hardpy.common.stand_cloud.token_manager import TokenManagerRam
 from hardpy.pytest_hardpy.reporter import HookReporter
@@ -210,7 +211,11 @@ class HardpyPlugin:
         config.addinivalue_line("markers", "case_group")
         config.addinivalue_line("markers", "module_group")
 
-        self._setup_sc_connector(config_manager.config.stand_cloud)
+        self._sc_connector = build_sc_connector(
+            config_manager.config.stand_cloud,
+            TokenManagerRam(),
+        )
+        self._sc_syncronizer = StandCloudSynchronizer(self._sc_connector)
 
         # must be init after config data is set
         is_clear_database = config.getoption("--hardpy-clear-database")
@@ -455,21 +460,6 @@ class HardpyPlugin:
         return copy.deepcopy(request.config.stash[_start_args_key])
 
     # Not hooks
-
-    def _setup_sc_connector(self, sc_config: StandCloudConfig) -> None:
-        token = None
-        if self._token_manager.read_access_token():
-            token = self._token_manager.api_key
-        else:
-            token = sc_config.api_key
-            self._token_manager.save_token(token)
-
-        self._sc_connector = StandCloudConnector(
-            addr=sc_config.address,
-            api_key=token,
-            verify_ssl=sc_config.verify_ssl,
-            timeout_sec=sc_config.resp_timeout_sec,
-        )
 
     def _stop_handler(self, signum: int, frame: Any) -> None:  # noqa: ANN401, ARG002
         exit("Tests stopped by user", ExitCode.INTERRUPTED)
