@@ -35,23 +35,31 @@ class StandCloudReader:
         """
         self._sc_connector = sc_connector
 
-    def request(self, endpoint: str, params: dict[str, Any] | None = None) -> Response:
+    def request(
+        self,
+        endpoint: str,
+        params: dict[str, Any] | None = None,
+        timeout: int | None = None,
+    ) -> Response:
         """Get data from endpoint.
 
         Args:
             endpoint (str): endpoint address.
             params (dict[str, Any] | None, optional): endpoint parameters.
                 Defaults to None.
+            timeout (int, optional): post timeout in seconds.
+                Defaults to resp_timeout_sec in StandCloudConfig from HardpyConfig.
 
         Returns:
             Response: endpoint data.
         """
-        return self._request(endpoint=endpoint, params=params)
+        return self._request(endpoint=endpoint, params=params, timeout=timeout)
 
     def test_run(
         self,
         run_id: str | None = None,
         params: dict[str, Any] | None = None,
+        timeout: int | None = None,
     ) -> Response:
         """Get run data from '/test_run' endpoint.
 
@@ -60,6 +68,8 @@ class StandCloudReader:
                 Example: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
             params (dict[str, Any] | None, optional): test_run parameters.
                 Defaults to None.
+            timeout (int, optional): post timeout in seconds.
+                Defaults to resp_timeout_sec in StandCloudConfig from HardpyConfig.
 
         Returns:
             Response: test run data.
@@ -69,9 +79,13 @@ class StandCloudReader:
             raise ValueError(msg)
         if run_id is not None:
             return self._request(endpoint=f"test_run/{run_id}")
-        return self._request(endpoint="test_run", params=params)
+        return self._request(endpoint="test_run", params=params, timeout=timeout)
 
-    def tested_dut(self, params: dict[str, Any]) -> Response:
+    def tested_dut(
+        self,
+        params: dict[str, Any],
+        timeout: int | None = None,
+    ) -> Response:
         """Get tested DUT's data from '/tested_dut' endpoint.
 
         Args:
@@ -81,22 +95,29 @@ class StandCloudReader:
                     "part_number": "part_number_1",
                     "firmware_version": "1.2.3",
                 }
+            timeout (int, optional): post timeout in seconds.
+                Defaults to resp_timeout_sec in StandCloudConfig from HardpyConfig.
 
         Returns:
             Response: tested dut data.
         """
-        return self._request(endpoint="tested_dut", params=params)
+        return self._request(endpoint="tested_dut", params=params, timeout=timeout)
 
-    def _request(self, endpoint: str, params: dict[str, Any] | None = None) -> Response:
+    def _request(
+        self,
+        endpoint: str,
+        params: dict[str, Any] | None = None,
+        timeout: int | None = None,
+    ) -> Response:
         api = self._build_api(endpoint=endpoint, params=params)
         try:
-            resp = api.get()
+            resp = api.get(timeout=timeout)
         except RuntimeError as exc:
             raise StandCloudError(str(exc)) from exc
         except OAuth2Error as exc:
             raise StandCloudError(exc.description) from exc
         except RequestException as exc:
-            return exc.response  # type: ignore
+            return StandCloudError(exc.response)
 
         return resp
 
