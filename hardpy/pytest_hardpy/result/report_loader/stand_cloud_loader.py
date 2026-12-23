@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import requests.exceptions as req_exc
 from oauthlib.oauth2.rfc6749.errors import OAuth2Error
+from requests.exceptions import RequestException
 
 from hardpy.common.stand_cloud.connector import StandCloudConnector, StandCloudError
 
@@ -40,10 +40,7 @@ class StandCloudLoader:
         Raises:
             StandCloudError: if report not uploaded to StandCloud
         """
-        try:
-            api = self._sc_connector.get_api("test_report")
-        except req_exc.ConnectionError as exc:
-            raise StandCloudError(str(exc)) from exc
+        api = self._sc_connector.get_api("test_report")
         sc_report = self._convert_to_sc_format(report)
 
         try:
@@ -51,11 +48,11 @@ class StandCloudLoader:
                 json=sc_report.model_dump(),
                 timeout=timeout,
             )
-        except (RuntimeError, req_exc.ConnectionError) as exc:
+        except RuntimeError as exc:
             raise StandCloudError(str(exc)) from exc
         except OAuth2Error as exc:
             raise StandCloudError(exc.description) from exc
-        except req_exc.HTTPError as exc:
+        except RequestException as exc:
             return StandCloudError(exc.response)
 
         return resp
