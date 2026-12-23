@@ -94,7 +94,8 @@ def init(  # noqa: PLR0913
         default=default_config.stand_cloud.autosync,
         help="Enable StandCloud auto syncronization.",
     ),
-    # TODO (zartavr@gmail.com): api_key should be dumped to .env instead of `hardpy.toml`
+    # TODO (zartavr@gmail.com): api_key should be dumped to .env
+    # instead of `hardpy.toml`
     sc_api_key: str | None = typer.Option(
         default=default_config.stand_cloud.api_key,
         help="Specify a StandCloud API key.",
@@ -254,8 +255,8 @@ def status(tests_dir: Annotated[Optional[str], typer.Argument()] = None) -> None
 # TODO (zartavr@gmail.com): Remove outdated CLI command
 @cli.command()
 def sc_login(
-    address: Annotated[str, typer.Argument()],
-    check: bool = typer.Option(
+    address: Annotated[str, typer.Argument()],  # noqa: ARG001
+    check: bool = typer.Option(  # noqa: ARG001
         False,
         help="Check StandCloud connection.",
     ),
@@ -280,7 +281,12 @@ def sc_login(
 
 # TODO (zartavr@gmail.com): Remove outdated CLI command
 @cli.command()
-def sc_logout(address: Annotated[str, typer.Argument()]) -> None:
+def sc_logout(address: Annotated[str, typer.Argument()]) -> None:  # noqa: ARG001
+    """Logout HardPy from StandCloud account.
+
+    Args:
+        address (str): StandCloud address
+    """
     print(
         "Command is deprecated. "
         "StandCloud integration instructions provided here: "

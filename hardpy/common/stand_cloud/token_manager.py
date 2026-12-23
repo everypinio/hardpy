@@ -13,11 +13,11 @@ from typing import TYPE_CHECKING
 from keyring import delete_password, get_credential
 from keyring.core import load_keyring
 from keyring.errors import KeyringError
-from pydantic import SecretStr
 from requests_oauth2client import BearerToken
 
 if TYPE_CHECKING:
     from keyring.backend import KeyringBackend
+    from pydantic import SecretStr
 
 
 class TokenManager:
@@ -189,7 +189,6 @@ class TokenManagerRam:
         Args:
             token (BearerToken | dict): token
         """
-        pass
 
     def read_access_token(self) -> bool:
         """Read access token from token store.
