@@ -2,10 +2,10 @@
 # GNU General Public License v3.0 (see LICENSE or https://www.gnu.org/licenses/gpl-3.0.txt)
 from __future__ import annotations
 
+from http import HTTPStatus
 from typing import TYPE_CHECKING
 
-from oauthlib.oauth2.rfc6749.errors import OAuth2Error
-from requests.exceptions import RequestException
+import requests
 
 from hardpy.common.stand_cloud.connector import StandCloudConnector, StandCloudError
 
@@ -48,12 +48,23 @@ class StandCloudLoader:
                 json=sc_report.model_dump(),
                 timeout=timeout,
             )
-        except RuntimeError as exc:
-            raise StandCloudError(str(exc)) from exc
-        except OAuth2Error as exc:
-            raise StandCloudError(exc.description) from exc
-        except RequestException as exc:
-            return StandCloudError(exc.response)
+        except requests.exceptions.HTTPError as exc:
+            status_code = exc.response.status_code
+            if status_code == HTTPStatus.UNPROCESSABLE_ENTITY:
+                msg = f"StandCloud reject report, code:{status_code}"
+                raise StandCloudError(msg) from exc
+            if status_code == HTTPStatus.INTERNAL_SERVER_ERROR:
+                msg = f"StandCloud internal error, code {status_code}"
+                raise StandCloudError(msg) from exc
+            msg = f"StandCloud unexpected error, code {status_code}"
+            raise StandCloudError(msg) from exc
+
+        except requests.exceptions.RequestException as exc:
+            raise StandCloudError(exc) from exc
+
+        except Exception as exc:
+            msg = f"Hardpy internal error, {exc}"
+            raise StandCloudError(msg) from exc
 
         return resp
 
