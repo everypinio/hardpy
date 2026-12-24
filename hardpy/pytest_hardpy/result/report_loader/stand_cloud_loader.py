@@ -26,7 +26,7 @@ class StandCloudLoader:
         """
         self._sc_connector = sc_connector
 
-    def load(self, report: ResultRunStore, timeout: int | None = None) -> Response:
+    def load(self, report: ResultRunStore, timeout: int | None = None) -> dict:
         """Load report to the StandCloud.
 
         Args:
@@ -48,6 +48,7 @@ class StandCloudLoader:
                 json=sc_report.model_dump(),
                 timeout=timeout,
             )
+            data = resp.json()
         except requests.exceptions.HTTPError as exc:
             status_code = exc.response.status_code
             if status_code == HTTPStatus.UNPROCESSABLE_ENTITY:
@@ -66,7 +67,10 @@ class StandCloudLoader:
             msg = f"Hardpy internal error, {exc}"
             raise StandCloudError(msg) from exc
 
-        return resp
+        # TODO(zartavr@gmail.com): Report duplicate indication,
+        # not supported on StandCloud side yet.
+        is_created = bool(resp.status_code == HTTPStatus.CREATED)
+        return {"report_id": data, "created": is_created}
 
     def healthcheck(self) -> Response:
         """Healthcheck of StandCloud API.
