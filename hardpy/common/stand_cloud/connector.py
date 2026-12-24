@@ -117,4 +117,5 @@ class StandCloudConnector:
             session=session,
             verify=self._verify_ssl,
             timeout=self._timeout_sec,
+            raise_for_status=True,
         )

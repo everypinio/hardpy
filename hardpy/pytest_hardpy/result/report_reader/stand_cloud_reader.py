@@ -2,11 +2,11 @@
 # GNU General Public License v3.0 (see LICENSE or https://www.gnu.org/licenses/gpl-3.0.txt)
 from __future__ import annotations
 
+from http import HTTPStatus
 from typing import TYPE_CHECKING
 from urllib.parse import urlencode
 
-from oauthlib.oauth2.rfc6749.errors import OAuth2Error
-from requests.exceptions import RequestException
+import requests
 
 from hardpy.common.stand_cloud.connector import StandCloudConnector, StandCloudError
 
@@ -55,17 +55,50 @@ class StandCloudReader:
         """
         return self._request(endpoint=endpoint, params=params, timeout=timeout)
 
-    def test_run(
+    def test_run_by_id(
         self,
         run_id: str | None = None,
-        params: dict[str, Any] | None = None,
         timeout: int | None = None,
-    ) -> Response:
+    ) -> dict:
         """Get run data from '/test_run' endpoint.
 
         Args:
             run_id (str): UUIDv4 test run identifier.
                 Example: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+            timeout (int, optional): post timeout in seconds.
+                Defaults to resp_timeout_sec in StandCloudConfig from HardpyConfig.
+
+        Returns:
+            Response: test run data.
+        """
+        try:
+            resp = self._request(
+                endpoint=f"test_run/{run_id}",
+                timeout=timeout,
+            )
+            resp.raise_for_status()
+            data = resp.json()
+        except requests.exceptions.HTTPError as exc:
+            status_code = exc.response.status_code
+            if status_code == HTTPStatus.UNPROCESSABLE_ENTITY:
+                msg = f"StandCloud: Invalid UUID format, code:{status_code}"
+                raise StandCloudError(msg) from exc
+            if status_code == HTTPStatus.NOT_FOUND:
+                msg = (
+                    f"StandCloud: test run with {run_id} not found, code:{status_code}"
+                )
+                raise StandCloudError(msg) from exc
+        else:
+            return data
+
+    def test_run(
+        self,
+        params: dict[str, Any],
+        timeout: int | None = None,
+    ) -> list[dict]:
+        """Get run data from '/test_run' endpoint.
+
+        Args:
             params (dict[str, Any] | None, optional): test_run parameters.
                 Defaults to None.
             timeout (int, optional): post timeout in seconds.
@@ -74,18 +107,17 @@ class StandCloudReader:
         Returns:
             Response: test run data.
         """
-        if run_id is not None and params is not None:
-            msg = "run_id and params are mutually exclusive"
-            raise ValueError(msg)
-        if run_id is not None:
-            return self._request(endpoint=f"test_run/{run_id}")
-        return self._request(endpoint="test_run", params=params, timeout=timeout)
+        return self._filter_request(
+            endpoint="test_run",
+            params=params,
+            timeout=timeout,
+        )
 
     def tested_dut(
         self,
         params: dict[str, Any],
         timeout: int | None = None,
-    ) -> Response:
+    ) -> list[dict]:
         """Get tested DUT's data from '/tested_dut' endpoint.
 
         Args:
@@ -101,7 +133,33 @@ class StandCloudReader:
         Returns:
             Response: tested dut data.
         """
-        return self._request(endpoint="tested_dut", params=params, timeout=timeout)
+        return self._filter_request(
+            endpoint="tested_dut",
+            params=params,
+            timeout=timeout,
+        )
+
+    def _filter_request(
+        self,
+        endpoint: str,
+        params: dict[str, Any] | None = None,
+        timeout: int | None = None,
+    ) -> list[dict]:
+        try:
+            resp = self._request(endpoint=endpoint, params=params, timeout=timeout)
+            resp.raise_for_status()
+            data = resp.json()
+        except requests.exceptions.HTTPError as exc:
+            status_code = exc.response.status_code
+            if status_code == HTTPStatus.UNPROCESSABLE_ENTITY:
+                msg = f"StandCloud reject filter parameters, code:{status_code}"
+                raise StandCloudError(msg) from exc
+        else:
+            if resp.status_code == HTTPStatus.OK and data.len() == 0:
+                msg = "StandCloud error: No data with applied filters found"
+                raise StandCloudError(msg)
+
+            return data
 
     def _request(
         self,
@@ -111,15 +169,14 @@ class StandCloudReader:
     ) -> Response:
         api = self._build_api(endpoint=endpoint, params=params)
         try:
-            resp = api.get(timeout=timeout)
-        except RuntimeError as exc:
-            raise StandCloudError(str(exc)) from exc
-        except OAuth2Error as exc:
-            raise StandCloudError(exc.description) from exc
-        except RequestException as exc:
-            return StandCloudError(exc.response)
-
-        return resp
+            resp = api.get(timeout=timeout, raise_for_status=False)
+        except requests.exceptions.RequestException as exc:
+            raise StandCloudError(exc) from exc
+        except Exception as exc:
+            msg = f"Hardpy internal error, {exc}"
+            raise StandCloudError(msg) from exc
+        else:
+            return resp
 
     def _build_api(self, endpoint: str, params: dict | None = None) -> ApiClient:
         if params is None:
