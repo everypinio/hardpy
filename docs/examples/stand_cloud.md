@@ -220,6 +220,11 @@ def test_one():
 
 ### manual StandCloud syncronization
 
+???+ warning "Manual synchronization is not recommended."
+    Waiting for a response from StandCloud slows down the testing process. 
+    Resending the report to StandCloud will create a duplicate.
+
+
 If you want to control the sending of reports to **StandCloud** yourself, 
 the following code, which you can add to `conftest.py`, will allow you to do so.
 
@@ -235,9 +240,11 @@ import pytest
 from driver_example import DriverExample
 
 from hardpy import (
+    StandCloudConnector,
     StandCloudError,
     StandCloudLoader,
     get_current_report,
+    get_hardpy_config,
     set_operator_message,
 )
 
@@ -250,15 +257,18 @@ def finish_executing():
     report = get_current_report()
     if report:
         try:
-            loader = StandCloudLoader()
-            response = loader.load(report)
-            if response.status_code != HTTPStatus.CREATED:
-                set_operator_message(
-                    "Report not uploaded to StandCloud, "
-                    f"status code: {response.status_code}, text: {response.text}",
-                )
+            sc_config = get_hardpy_config().stand_cloud
+            connector = StandCloudConnector(
+                addr=sc_config.address,
+                api_key=sc_config.api_key,
+                timeout_sec=sc_config.resp_timeout_sec,
+            )
+            loader = StandCloudLoader(connector)
+            report_sc_id = loader.load(report)
         except StandCloudError as exc:
             set_operator_message(f"{exc}")
+        else:
+            set_operator_message(f"Report upload success, id: {report_sc_id}")
 
 @pytest.fixture(scope="session", autouse=True)
 def fill_actions_after_test(post_run_functions: list):

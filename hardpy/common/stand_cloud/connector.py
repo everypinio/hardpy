@@ -88,6 +88,12 @@ class StandCloudConnector:
 
         try:
             response = api.get()
+        except requests.exceptions.HTTPError as exc:
+            raise StandCloudError(exc) from exc
+
+        except requests.exceptions.RequestException as exc:
+            raise StandCloudError(exc) from exc
+
         except Exception as exc:
             raise StandCloudError(exc) from exc
 
