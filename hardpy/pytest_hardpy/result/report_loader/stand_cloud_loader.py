@@ -52,15 +52,7 @@ class StandCloudLoader:
             )
             data = resp.json()
         except requests.exceptions.HTTPError as exc:
-            status_code = exc.response.status_code
-            if status_code == HTTPStatus.UNPROCESSABLE_ENTITY:
-                msg = f"StandCloud reject report, code:{status_code}"
-                raise StandCloudError(msg) from exc
-            if status_code == HTTPStatus.INTERNAL_SERVER_ERROR:
-                msg = f"StandCloud internal error, code {status_code}"
-                raise StandCloudError(msg) from exc
-            msg = f"StandCloud unexpected error, code {status_code}"
-            raise StandCloudError(msg) from exc
+            raise StandCloudError(exc) from exc
 
         except requests.exceptions.RequestException as exc:
             raise StandCloudError(exc) from exc
