@@ -74,13 +74,9 @@ class StandCloudSynchronizer:
                 invalid_reports.append({report_id: reason})
                 continue
             try:
-                response = loader.load(schema_report)
+                _report_sc_id = loader.load(schema_report)
             except StandCloudError as exc:
                 reason = f"StandCloud service problem: {exc}"
-                invalid_reports.append({report_id: reason})
-                continue
-            if response.status_code != HTTPStatus.CREATED:
-                reason = f"Staus code: {response.status_code}, text: {response.text}"
                 invalid_reports.append({report_id: reason})
                 continue
             if not self._get_tempstore.delete(report_id):
@@ -111,10 +107,10 @@ class StandCloudSynchronizer:
         except StandCloudError:
             return False
         try:
-            response = loader.load(report)
+            _report_sc_id = loader.load(report)
         except StandCloudError:
             return False
-        return response.status_code == HTTPStatus.CREATED
+        return True
 
     def _create_sync_message(self, success_report: int, invalid_reports: list) -> str:
         msg = ""

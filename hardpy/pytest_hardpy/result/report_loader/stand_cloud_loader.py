@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from http import HTTPStatus
 from typing import TYPE_CHECKING
+from uuid import UUID
 
 import requests
+from pydantic import ValidationError
 
 from hardpy.common.stand_cloud.connector import StandCloudConnector, StandCloudError
 
@@ -26,7 +28,7 @@ class StandCloudLoader:
         """
         self._sc_connector = sc_connector
 
-    def load(self, report: ResultRunStore, timeout: int | None = None) -> dict:
+    def load(self, report: ResultRunStore, timeout: int | None = None) -> UUID:
         """Load report to the StandCloud.
 
         Args:
@@ -67,10 +69,17 @@ class StandCloudLoader:
             msg = f"Hardpy internal error, {exc}"
             raise StandCloudError(msg) from exc
 
-        # TODO(zartavr@gmail.com): Report duplicate indication,
-        # not supported on StandCloud side yet.
-        is_created = bool(resp.status_code == HTTPStatus.CREATED)
-        return {"report_id": data, "created": is_created}
+        if resp.status_code != HTTPStatus.CREATED:
+            msg = f"Status code: {resp.status_code}, text: {resp.text}"
+            raise StandCloudError(msg)
+
+        try:
+            report_id = UUID(data)
+        except (ValidationError, TypeError) as exc:
+            msg = f"Response is not valid UUID, text: {resp.text}"
+            raise StandCloudError(msg) from exc
+
+        return report_id
 
     def healthcheck(self) -> Response:
         """Healthcheck of StandCloud API.
