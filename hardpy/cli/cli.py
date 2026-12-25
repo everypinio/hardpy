@@ -94,8 +94,7 @@ def init(  # noqa: PLR0913
         default=default_config.stand_cloud.autosync,
         help="Enable StandCloud auto syncronization.",
     ),
-    # TODO (zartavr@gmail.com): api_key should be dumped to .env
-    # instead of `hardpy.toml`
+    # TODO (zartavr@gmail.com): api_key should be store in keyring
     sc_api_key: str | None = typer.Option(
         default=default_config.stand_cloud.api_key,
         help="Specify a StandCloud API key.",
