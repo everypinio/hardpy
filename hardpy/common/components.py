@@ -1,12 +1,15 @@
-from hardpy.common.config import StandCloudConfig
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from hardpy.common.stand_cloud.connector import StandCloudConnector
-from hardpy.common.stand_cloud.token_manager import TokenManagerRam
+
+if TYPE_CHECKING:
+    from hardpy.common.config import StandCloudConfig
 
 
 def build_sc_connector(
     sc_config: StandCloudConfig,
-    # TODO (zartavr@gmail.com): Replace with interface
-    token_manager: TokenManagerRam,
 ) -> StandCloudConnector:
     """Build a StandCloudConnector from config and token policy.
 
@@ -16,21 +19,13 @@ def build_sc_connector(
 
     Args:
         sc_config (StandCloudConfig): StandCloud connection configuration.
-        token_manager (TokenManager): token manager for caching the access token.
 
     Returns:
         Configured StandCloudConnector instance.
     """
-    token = None
-    if token_manager.read_access_token():
-        token = token_manager.api_key
-    else:
-        token = sc_config.api_key
-        token_manager.save_token(token)
-
     return StandCloudConnector(
         addr=sc_config.address,
-        api_key=token,
+        api_key=sc_config.api_key,
         verify_ssl=sc_config.verify_ssl,
         timeout_sec=sc_config.resp_timeout_sec,
     )

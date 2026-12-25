@@ -18,7 +18,6 @@ from fastapi.staticfiles import StaticFiles
 
 from hardpy.common.components import build_sc_connector
 from hardpy.common.config import ConfigManager, StorageType
-from hardpy.common.stand_cloud.token_manager import TokenManagerRam
 from hardpy.hardpy_panel.storage_status import build_storage_status
 from hardpy.pytest_hardpy.pytest_wrapper import PyTestWrapper
 from hardpy.pytest_hardpy.result.report_synchronizer import StandCloudSynchronizer
@@ -41,10 +40,7 @@ async def lifespan_sync_scheduler(app: FastAPI) -> AsyncGenerator[Any, Any]:
     config_manager = ConfigManager()
     sc_config = config_manager.config.stand_cloud
     if sc_config.autosync:
-        app.state.sc_connector = build_sc_connector(
-            sc_config,
-            TokenManagerRam(),
-        )
+        app.state.sc_connector = build_sc_connector(sc_config)
         app.state.sc_synchronizer = StandCloudSynchronizer(app.state.sc_connector)
 
         app.state.sync_task = asyncio.create_task(

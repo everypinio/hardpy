@@ -17,7 +17,6 @@ from requests_oauth2client import BearerToken
 
 if TYPE_CHECKING:
     from keyring.backend import KeyringBackend
-    from pydantic import SecretStr
 
 
 class TokenManager:
@@ -145,55 +144,3 @@ class TokenManager:
         secret["expires_in"] = expires_in
 
         return secret
-
-
-class TokenManagerRam:
-    """Token manager.
-
-    Manage token in keyring storage.
-    """
-
-    def __init__(self) -> None:
-        self._api_key: SecretStr | None = None
-        self._api_key_stored: SecretStr | None = None
-
-    @property
-    def api_key(self) -> SecretStr | None:
-        """Get personal access token.
-
-        Returns:
-            str | None: personal access token
-        """
-        return self._api_key
-
-    def remove_token(self) -> bool:
-        """Remove token from keyring storage.
-
-        Returns:
-            bool: True if successful else False
-        """
-        self._api_key_stored = None
-        return True
-
-    def save_token(self, token: SecretStr) -> None:
-        """Save personal access token.
-
-        Args:
-            token (str): personal access token
-        """
-        self._api_key_stored = token
-
-    def save_token_info(self, token: BearerToken | dict) -> None:
-        """Save token to keyring storage.
-
-        Args:
-            token (BearerToken | dict): token
-        """
-
-    def read_access_token(self) -> bool:
-        """Read access token from token store.
-
-        Returns:
-            BearerToken: access token
-        """
-        self._api_key = self._api_key_stored
