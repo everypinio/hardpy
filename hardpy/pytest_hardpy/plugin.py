@@ -23,16 +23,19 @@ from pytest import (
     CallInfo,
     Config,
     ExitCode,
+    FixtureRequest,
     Item,
     Parser,
     Session,
+    StashKey,
     TestReport,
     exit,  # noqa: A004
     fixture,
     skip,
 )
 
-from hardpy.common.config import ConfigManager, HardpyConfig
+from hardpy.common.components import build_sc_connector
+from hardpy.common.config import ConfigManager
 from hardpy.common.stand_cloud.connector import StandCloudConnector, StandCloudError
 from hardpy.pytest_hardpy.reporter import HookReporter
 from hardpy.pytest_hardpy.result.report_synchronizer.synchronizer import (
@@ -48,31 +51,19 @@ if __debug__:
     disable_warnings(InsecureRequestWarning)
 
 
+# Keys of HardpyPlugin data in session-scoped config.stash
+_post_run_functions_key: StashKey[list[Callable]] = StashKey()
+_start_args_key: StashKey[dict[str, str]] = StashKey()
+
+
 def pytest_addoption(parser: Parser) -> None:
     """Register argparse-style options."""
-    default_config = HardpyConfig()
-    parser.addoption(
-        "--hardpy-db-url",
-        action="store",
-        default=default_config.database.url,
-        help="database url",
-    )
     parser.addoption(
         "--hardpy-tests-name",
         action="store",
+        # Default value depends on pytest rootpath, defined in configuration stage
+        default=None,
         help="HardPy tests suite name",
-    )
-    # TODO (xorialexandrov): Remove --hardpy-sp and --hardpy-sh in HardPy major version.
-    # Addoptions left for compatibility with version 0.10.1 and below
-    parser.addoption(
-        "--hardpy-sp",
-        action="store",
-        help="DEPRECATED, UNUSED: internal socket port",
-    )
-    parser.addoption(
-        "--hardpy-sh",
-        action="store",
-        help="DEPRECATED, UNUSED: internal socket host",
     )
     parser.addoption(
         "--hardpy-clear-database",
@@ -87,26 +78,10 @@ def pytest_addoption(parser: Parser) -> None:
         help="enable pytest-hardpy plugin",
     )
     parser.addoption(
-        "--sc-address",
-        action="store",
-        default=default_config.stand_cloud.address,
-        help="StandCloud address",
-    )
-    parser.addoption(
-        "--sc-connection-only",
-        action="store_true",
-        default=default_config.stand_cloud.connection_only,
-        help="check StandCloud availability",
-    )
-    parser.addoption(
-        "--sc-autosync",
-        action="store_true",
-        default=default_config.stand_cloud.autosync,
-        help="StandCloud auto syncronization",
-    )
-    parser.addoption(
         "--hardpy-config-file",
         action="store",
+        # Default value depends on pytest rootpath, defined in configuration stage
+        default=None,
         help="HardPy configuration file path",
     )
     parser.addoption(
@@ -119,6 +94,47 @@ def pytest_addoption(parser: Parser) -> None:
         action="append",
         default=[],
         help="Dynamic arguments for test execution (key=value format)",
+    )
+    # DEPRECATED options:
+    # TODO (xorialexandrov): Remove --hardpy-sp and --hardpy-sh in HardPy major version.
+    # Addoptions left for compatibility with version 0.10.1 and below
+    parser.addoption(
+        "--hardpy-sp",
+        action="store",
+        help="DEPRECATED, UNUSED: internal socket port",
+    )
+    parser.addoption(
+        "--hardpy-sh",
+        action="store",
+        help="DEPRECATED, UNUSED: internal socket host",
+    )
+    # TODO (zartavr@gmail.com): Remove Hardpy config related options.
+    # Should define setting in `hardpy.toml` instead.
+    # Never used before (see [PR-305](https://github.com/everypinio/hardpy/pull/305)).
+    # Have to register due to pytest silent fail when these options presented.
+    parser.addoption(
+        "--hardpy-db-url",
+        action="store",
+        default=None,
+        help="DEPRECATED, UNUSED: database url",
+    )
+    parser.addoption(
+        "--sc-address",
+        action="store",
+        default=None,
+        help="DEPRECATED, UNUSED: StandCloud address",
+    )
+    parser.addoption(
+        "--sc-connection-only",
+        action="store_true",
+        default=None,
+        help="DEPRECATED, UNUSED: check StandCloud availability",
+    )
+    parser.addoption(
+        "--sc-autosync",
+        action="store_true",
+        default=None,
+        help="DEPRECATED, UNUSED: StandCloud auto syncronization",
     )
 
 
@@ -143,12 +159,11 @@ class HardpyPlugin:
     def __init__(self) -> None:
         self._progress = ProgressCalculator()
         self._results = {}
-        self._post_run_functions: list[Callable] = []
         self._dependencies = {}
         self._tests_name: str = ""
         self._is_critical_not_passed = False
-        self._start_args = {}
-        self._sc_syncronizer = StandCloudSynchronizer()
+        self._sc_syncronizer: StandCloudSynchronizer | None = None
+        self._sc_connector: StandCloudConnector | None = None
 
         if system() == "Windows":
             signal.signal(signal.SIGBREAK, self._stop_handler)  # type: ignore
@@ -160,48 +175,31 @@ class HardpyPlugin:
 
     def pytest_configure(self, config: Config) -> None:
         """Configure pytest."""
+        # Default values of option based on pytest run info
+        if config.option.hardpy_config_file is None:
+            config.option.hardpy_config_file = config.rootpath
+
+        if config.option.hardpy_tests_name is None:
+            config.option.hardpy_tests_name = PurePath(config.rootpath).name
+
+        self._tests_name = config.getoption("--hardpy-tests-name")
+
         config_manager = ConfigManager()
-
         hardpy_config_path = config.getoption("--hardpy-config-file")
-        if hardpy_config_path:
-            hardpy_config = config_manager.read_config(Path(hardpy_config_path))
-        else:
-            hardpy_config = config_manager.read_config(Path(config.rootpath))
-
-        if not hardpy_config:
-            hardpy_config = HardpyConfig()
-
-        database_url = config.getoption("--hardpy-db-url")
-        if database_url:
-            hardpy_config.database.url = str(database_url)  # type: ignore
-
-        tests_name = config.getoption("--hardpy-tests-name")
-        if tests_name:
-            self._tests_name = str(tests_name)
-        else:
-            self._tests_name = str(PurePath(config.rootpath).name)
-
-        current_test_config = config.getoption("--hardpy-current-test-config")
-        if current_test_config:
-            hardpy_config.current_test_config = current_test_config
-
-        is_clear_database = config.getoption("--hardpy-clear-database")
-
-        sc_address = config.getoption("--sc-address")
-        if sc_address:
-            hardpy_config.stand_cloud.address = str(sc_address)  # type: ignore
-
-        sc_connection_only = config.getoption("--sc-connection-only")
-        if sc_connection_only:
-            hardpy_config.stand_cloud.connection_only = bool(sc_connection_only)  # type: ignore
-
-        sc_autosync = config.getoption("--sc-autosync")
-        if sc_autosync:
-            hardpy_config.stand_cloud.autosync = bool(sc_autosync)  # type: ignore
+        try:
+            config_manager.read_config(Path(hardpy_config_path))
+        except FileExistsError:
+            self._log.exception(f"Could not read {hardpy_config_path}/hardpy.toml")
+            exit(
+                f"Could not read {hardpy_config_path}/hardpy.toml",
+                ExitCode.INTERNAL_ERROR,
+            )
 
         _args = config.getoption("--hardpy-start-arg") or []
-        if _args:
-            self._start_args = dict(arg.split("=", 1) for arg in _args if "=" in arg)
+        config.stash[_post_run_functions_key] = []
+        config.stash[_start_args_key] = dict(
+            arg.split("=", 1) for arg in _args if "=" in arg
+        )
 
         config.addinivalue_line("markers", "case_name")
         config.addinivalue_line("markers", "module_name")
@@ -211,7 +209,11 @@ class HardpyPlugin:
         config.addinivalue_line("markers", "case_group")
         config.addinivalue_line("markers", "module_group")
 
+        self._sc_connector = build_sc_connector(config_manager.config.stand_cloud)
+        self._sc_syncronizer = StandCloudSynchronizer(self._sc_connector)
+
         # must be init after config data is set
+        is_clear_database = config.getoption("--hardpy-clear-database")
         try:
             self._reporter = HookReporter(bool(is_clear_database))
         except Exception as exc:  # noqa: BLE001
@@ -230,8 +232,9 @@ class HardpyPlugin:
         self._reporter.compact_all()
 
         # call post run methods
-        if self._post_run_functions:
-            for action in self._post_run_functions:
+        post_run_functions = session.config.stash[_post_run_functions_key]
+        if post_run_functions:
+            for action in post_run_functions:
                 action()
 
         config_manager = ConfigManager()
@@ -301,23 +304,8 @@ class HardpyPlugin:
         # running tests depends on a connection to StandCloud
         if config_manager.config.stand_cloud.connection_only:
             try:
-                sc_connector = StandCloudConnector(
-                    addr=config_manager.config.stand_cloud.address,
-                    api_key=config_manager.config.stand_cloud.api_key,
-                )
-            except StandCloudError as exc:
-                msg = str(exc)
-                self._reporter.set_alert(msg)
-                self._reporter.update_db_by_doc()
-                exit(msg, ExitCode.INTERNAL_ERROR)
-            try:
-                sc_connector.healthcheck()
-            except Exception:  # noqa: BLE001
-                addr = config_manager.config.stand_cloud.address
-                msg = (
-                    f"StandCloud service at the address {addr} "
-                    "not available or HardPy user is not authorized"
-                )
+                self._sc_connector.healthcheck()
+            except StandCloudError:
                 self._reporter.set_alert(msg)
                 self._reporter.update_db_by_doc()
                 exit(msg, ExitCode.INTERNAL_ERROR)
@@ -444,7 +432,8 @@ class HardpyPlugin:
     # Fixture
 
     @fixture(scope="session")
-    def post_run_functions(self) -> list[Callable]:
+    @classmethod
+    def post_run_functions(cls, request: FixtureRequest) -> list[Callable]:
         """Get post run methods list.
 
         Fill this list in conftest.py and functions from this
@@ -453,16 +442,17 @@ class HardpyPlugin:
         Returns:
             list[Callable]: list of post run methods
         """
-        return self._post_run_functions
+        return request.config.stash[_post_run_functions_key]
 
     @fixture(scope="session")
-    def hardpy_start_args(self) -> dict:
+    @classmethod
+    def hardpy_start_args(cls, request: FixtureRequest) -> dict[str, str]:
         """Get HardPy start arguments.
 
         Returns:
             dict: Parsed start arguments (key-value pairs)
         """
-        return copy.deepcopy(self._start_args)
+        return copy.deepcopy(request.config.stash[_start_args_key])
 
     # Not hooks
 
