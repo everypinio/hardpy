@@ -965,48 +965,6 @@ def fill_actions_after_test(post_run_functions: list):
     yield
 ```
 
-#### StandCloudLoader
-
-Used to write reports to the **StandCloud**.
-A login to **StandCloud** is required to work.
-
-**Arguments:**
-
-- `address` *(str | None)*: StandCloud address. Defaults to None
-  (the value is taken from [hardpy.toml](./hardpy_config.md)). Can be used outside of **HardPy** applications.
-
-**Functions:**
-
-- `healthcheck`: Healthcheck of StandCloud API.
-  Returns the `requests.Response` object.
-- `load` *(ResultRunStore)*: Load report to the StandCloud.
-  Returns the `requests.Response` object.
-  Status code 201 is considered a successful status.
-
-**Example:**
-
-```python
-# conftest
-def finish_executing():
-    report = get_current_report()
-    if report:
-        try:
-            loader = StandCloudLoader()
-            response = loader.load(report)
-            if response.status_code != HTTPStatus.CREATED:
-                set_operator_message(
-                    "Report not uploaded to StandCloud, "
-                    f"status code: {response.status_code}, text: {response.text}",
-                )
-        except StandCloudError as exc:
-            set_operator_message(f"{exc}")
-
-@pytest.fixture(scope="session", autouse=True)
-def fill_actions_after_test(post_run_functions: list):
-    post_run_functions.append(finish_executing)
-    yield
-```
-
 #### StandCloudConnector
 
 Used to create the **StandCloud** connection addresses.
@@ -1020,12 +978,41 @@ Used to create the **StandCloud** connection addresses.
   Default: `StandCloudAPIMode.HARDPY`
 - `api_version` *(int)*: StandCloud API version.
   Default: 1.
+- `verify_ssl` (bool): default api verification ssl policy.
+- `timeout_sec` (int | None): default api response timeout.
+
+Arguments filled with [`StandCloudConfig`](./hardpy_config.md#stand_cloud) values, 
+when connection used by `autosync` feature.
+
+API Client (`StandCloudLoader` and `StandCloudReader`) can set custom response timeout, using `timeout` argument. 
+
+#### StandCloudLoader
+
+Used to write reports to the **StandCloud**.
+A login to **StandCloud** is required to work.
+
+**Arguments:**
+
+- `sc_connector` ([StandCloudConnector](#standcloudconnector)): **StandCloud** connection data.
+   Can be used outside of **HardPy** applications.
+
+**Functions:**
+
+- `healthcheck`: Healthcheck of StandCloud API.
+  Returns the `requests.Response` object.
+- `load` *(ResultRunStore)*: Load report to the StandCloud.
+  Returns the StandCloud report `UUID`.
+
+Raises `StandCloudError` on request fail or http status error.
+
+**Example:**
+
+For more information, see the example [StandCloud loader](./../examples/stand_cloud.md)
 
 #### StandCloudReader
 
 Used to read data from the **StandCloud**.
 A login to **StandCloud** is required to work.
-For more information, see the example [StandCloud reader](./../examples/stand_cloud_reader.md)
 
 **Arguments:**
 
@@ -1033,12 +1020,17 @@ For more information, see the example [StandCloud reader](./../examples/stand_cl
 
 **Functions:**
 
-- `test_run` *(run_id: str, params: dict[str, Any])* - get run data from `/test_run` endpoint.
+- `test_run_by_id` *(run_id: str)* - get report from `/test_run/{run_id}` endpoint.
   All test run filters can view in REST documentation.
-  Return `requests.Response` class with test run data.
+  Return response body dict with test run data.
+- `test_run` *(params: dict[str, Any])* - get run data from `/test_run` endpoint.
+  All test run filters can view in REST documentation.
+  Return response body dict with test run data.
 - `tested_dut` *(params: dict[str, Any])* - get last tested DUT's data from `/tested_dut` endpoint.
   All tested dut's filters can view in REST documentation.
-  Return `requests.Response` class with tested DUT's data.
+  Return response body dict with test run data.
+
+Raises `StandCloudError` on request fail or http status error.
 
 In terms of filters, the difference between `test_run` and `tested_dut` in terms of filters
 is that in test_run allows you to request a filter for the number of runs - `number_of_attempt`,
@@ -1048,25 +1040,7 @@ and `test_run` will return the runs whose start number is equal to the `number_o
 
 **Examples:**
 
-```python
-    reader = StandCloudReader(StandCloudConnector(addr="standcloud.everypin.io"))
-
-    response = reader.test_run(run_id="0196434d-e8f7-7ce1-81f7-e16f20487494")
-    status_code = response.status_code
-    response_data = response.json()
-    print(response_data)
-
-    param = {"part_number": "part_number_1", "status": "pass", "firmware_version": "1.2.3"}
-    response = reader.test_run(params=param)
-    status_code = response.status_code
-    response_data = response.json()
-    print(response_data)
-
-    response = reader.tested_dut(param)
-    status_code = response.status_code
-    response_data = response.json()
-    print(response_data)
-```
+For more information, see the example [StandCloud reader](./../examples/stand_cloud_reader.md)
 
 #### Instrument
 

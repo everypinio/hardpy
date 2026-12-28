@@ -39,7 +39,7 @@ import hardpy
 sc_connector = hardpy.StandCloudConnector(api_key="your_api_key")
 reader = hardpy.StandCloudReader(sc_connector)
 
-response = reader.test_run(run_id="0196434d-e8f7-7ce1-81f7-e16f20487494")
+response = reader.test_run_by_id(run_id="0196434d-e8f7-7ce1-81f7-e16f20487494")
 print(response.json())
 ```
 
@@ -97,7 +97,7 @@ The difference between the test run with filters and the tested DUT is described
 ```python
 import hardpy
 
-sc_connector = hardpy.StandCloudConnector(addr="standcloud.everypin.io")
+sc_connector = hardpy.StandCloudConnector(api_key="your_api_key")
 reader = hardpy.StandCloudReader(sc_connector)
 
 param = {
@@ -168,7 +168,7 @@ The difference between the test run with filters and the tested DUT is described
 ```python
 import hardpy
 
-sc_connector = hardpy.StandCloudConnector(addr="standcloud.everypin.io")
+sc_connector = hardpy.StandCloudConnector(api_key="your_api_key")
 reader = hardpy.StandCloudReader(sc_connector)
 
 param = {

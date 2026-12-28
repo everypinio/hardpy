@@ -258,11 +258,7 @@ def finish_executing():
     if report:
         try:
             sc_config = get_hardpy_config().stand_cloud
-            connector = StandCloudConnector(
-                addr=sc_config.address,
-                api_key=sc_config.api_key,
-                timeout_sec=sc_config.resp_timeout_sec,
-            )
+            connector = StandCloudConnector(api_key=sc_config.api_key)
             loader = StandCloudLoader(connector)
             report_sc_id = loader.load(report)
         except StandCloudError as exc:
