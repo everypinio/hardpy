@@ -68,7 +68,7 @@ def _is_couchdb_available(url: str) -> bool:
 def _standcloud_status(config: HardpyConfig) -> str:
     stand_cloud = config.stand_cloud
     storage_menu = config.frontend.reports_storage_menu
-    api_key_configured = bool(stand_cloud.api_key.strip())
+    api_key_configured = bool(stand_cloud.api_key.get_secret_value().strip())
 
     if not storage_menu.check_standcloud:
         return "check_disabled"

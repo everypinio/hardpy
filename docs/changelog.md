@@ -4,6 +4,13 @@ Versions follow [Semantic Versioning](https://semver.org/): `<major>.<minor>.<pa
 
 ## Unreleased
 
+- Refactor `StandCloudConnector`:
+  - Fix `verify_ssl`, make configurable in `HardpyConfig`, enabled by default
+  - Add configurable response timeout for each request, default is `resp_timeout_sec`
+  - Wrap all API client exceptions with `StandCloudError`
+  - Load api key as secret value in `HardpyConfig`
+  - `StandCloudLoader.load` now returns StandCloud report id 
+  [[PR-309]](https://github.com/everypinio/hardpy/pull/309)
 - Refactor cli based on HardpyConfig changes:
   [[PR-308](https://github.com/everypinio/hardpy/pull/308)]
 - Use pydantic-settings for HardpyConfig management:
