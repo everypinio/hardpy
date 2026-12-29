@@ -1,7 +1,9 @@
 from pathlib import Path
 
+import pytest
 import tomli
 import tomli_w
+from pydantic import ValidationError
 
 from hardpy.common.config import (
     ConfigManager,
@@ -10,6 +12,7 @@ from hardpy.common.config import (
     HardpyConfig,
     ReportsStorageMenuConfig,
     StandCloudConfig,
+    StorageType,
 )
 
 tests_no_default_name = "Tests1"
@@ -47,7 +50,7 @@ frontend_default_measurement_display = True
 frontend_default_auto_scroll = False
 frontend_default_test_history = False
 stand_cloud_default_addr = "standcloud.everypin.io"
-stand_cloud_dafault_connection_only = False
+stand_cloud_default_connection_only = False
 stand_cloud_default_api_key = ""
 stand_cloud_default_autosync = False
 stand_cloud_default_autosync_timeout = 30
@@ -55,22 +58,30 @@ db_default_doc_id = f"{frontend_default_host}_{frontend_default_port}"
 
 
 def test_config_manager_init():
-    config_manager = ConfigManager()
-    config_manager.init_config(
+    config = HardpyConfig(
+        config_file=None,
         tests_name=tests_no_default_name,
-        database_user=db_no_default_user,
-        database_password=db_no_default_password,
-        database_host=db_no_default_host,
-        database_port=db_no_default_port,
-        frontend_host=frontend_no_default_host,
-        frontend_port=frontend_no_default_port,
-        frontend_language=frontend_default_language,
-        sc_address=stand_cloud_no_default_addr,
-        sc_connection_only=stand_cloud_no_default_connection_only,
-        sc_autosync=stand_cloud_no_default_autosync,
-        sc_api_key=stand_cloud_no_default_api_key,
-        storage_type="json",
+        database=DatabaseConfig(
+            user=db_no_default_user,
+            password=db_no_default_password,
+            host=db_no_default_host,
+            port=db_no_default_port,
+            storage_type=StorageType("json"),
+        ),
+        frontend=FrontendConfig(
+            host=frontend_no_default_host,
+            port=frontend_no_default_port,
+            language=frontend_default_language,
+        ),
+        stand_cloud=StandCloudConfig(
+            address=stand_cloud_no_default_addr,
+            connection_only=stand_cloud_no_default_connection_only,
+            autosync=stand_cloud_no_default_autosync,
+            api_key=stand_cloud_no_default_api_key,
+        ),
     )
+    config_manager = ConfigManager()
+    config_manager.init_config(config)
     config = config_manager.config
     assert isinstance(config, HardpyConfig)
     assert config.tests_name == tests_no_default_name
@@ -131,6 +142,22 @@ def test_stand_cloud_config():
     assert config.address == stand_cloud_default_addr
 
 
+def test_stand_cloud_config_empty_key():
+    with pytest.raises(ValidationError):
+        StandCloudConfig(api_key=None)
+
+    with pytest.raises(ValidationError):
+        StandCloudConfig(api_key=123)
+
+
+def test_stand_cloud_config_sync_timeout():
+    with pytest.raises(ValidationError):
+        StandCloudConfig(autosync_timeout=-10)
+
+    with pytest.raises(ValidationError):
+        StandCloudConfig(autosync_timeout=0)
+
+
 def test_hardpy_config():
     config = HardpyConfig(
         title="HardPy TOML config",
@@ -165,7 +192,7 @@ def test_hardpy_config():
         == frontend_default_storage_menu_check_standcloud
     )
     assert config.stand_cloud.address == stand_cloud_default_addr
-    assert config.stand_cloud.connection_only == stand_cloud_dafault_connection_only
+    assert config.stand_cloud.connection_only == stand_cloud_default_connection_only
     assert config.stand_cloud.api_key == stand_cloud_default_api_key
     assert config.stand_cloud.autosync == stand_cloud_default_autosync
     assert config.stand_cloud.autosync_timeout == stand_cloud_default_autosync_timeout
@@ -174,24 +201,30 @@ def test_hardpy_config():
 def test_config_manager_create_config(tmp_path: Path):
     tests_dir = tmp_path / "my_tests"
     Path.mkdir(tests_dir, exist_ok=True, parents=True)
-
-    config_manager = ConfigManager()
-    config_manager.init_config(
+    config = HardpyConfig(
+        config_file=None,
         tests_name=str(tests_dir),
-        database_user=db_default_user,
-        database_password=db_default_password,
-        database_host=db_default_host,
-        database_port=db_default_port,
-        frontend_host=frontend_default_host,
-        frontend_port=frontend_default_port,
-        frontend_language=frontend_default_language,
-        sc_address=stand_cloud_default_addr,
-        sc_connection_only=stand_cloud_dafault_connection_only,
-        sc_autosync=stand_cloud_default_autosync,
-        sc_api_key=stand_cloud_default_api_key,
-        storage_type="json",
+        database=DatabaseConfig(
+            user=db_default_user,
+            password=db_default_password,
+            host=db_default_host,
+            port=db_default_port,
+            storage_type=StorageType("json"),
+        ),
+        frontend=FrontendConfig(
+            host=frontend_default_host,
+            port=frontend_default_port,
+            language=frontend_default_language,
+        ),
+        stand_cloud=StandCloudConfig(
+            address=stand_cloud_default_addr,
+            connection_only=stand_cloud_default_connection_only,
+            autosync=stand_cloud_default_autosync,
+            api_key=stand_cloud_default_api_key,
+        ),
     )
-
+    config_manager = ConfigManager()
+    config_manager.init_config(config)
     config_manager.create_config(tests_dir)
 
     config_file: Path = tests_dir / "hardpy.toml"
@@ -227,7 +260,7 @@ def test_read_config_success(tmp_path: Path):
         },
         "stand_cloud": {
             "address": stand_cloud_default_addr,
-            "connection_only": stand_cloud_dafault_connection_only,
+            "connection_only": stand_cloud_default_connection_only,
             "autosync": stand_cloud_default_autosync,
             "autosync_timeout": stand_cloud_default_autosync_timeout,
             "api_key": stand_cloud_default_api_key,
@@ -264,10 +297,7 @@ def test_read_config_success(tmp_path: Path):
         config.frontend.measurement_display
         == test_config_data["frontend"]["measurement_display"]
     )
-    assert (
-        config.frontend.auto_scroll
-        == test_config_data["frontend"]["auto_scroll"]
-    )
+    assert config.frontend.auto_scroll == test_config_data["frontend"]["auto_scroll"]
     assert (
         config.frontend.reports_storage_menu.show_standcloud
         == test_config_data["frontend"]["reports_storage_menu"]["show_standcloud"]

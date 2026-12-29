@@ -12,6 +12,7 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    PositiveInt,
 )
 from pydantic_settings import (
     BaseSettings,
@@ -68,6 +69,16 @@ class ReportsStorageMenuConfig(BaseModel):
     check_standcloud: bool = True
 
 
+class ModalResultConfig(BaseModel):
+    """Modal result configuration."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    enable: bool = False
+    auto_dismiss_pass: bool = True
+    auto_dismiss_timeout: int = 5
+
+
 class FrontendConfig(BaseModel):
     """Frontend configuration."""
 
@@ -82,21 +93,13 @@ class FrontendConfig(BaseModel):
     measurement_display: bool = True
     test_history: bool = False
     auto_scroll: bool = False
-    modal_result: ModalResultConfig = Field(default_factory=lambda: ModalResultConfig())
+    modal_result: ModalResultConfig = Field(
+        default_factory=ModalResultConfig,
+    )
     reports_storage_menu: ReportsStorageMenuConfig = Field(
-        default_factory=lambda: ReportsStorageMenuConfig(),
+        default_factory=ReportsStorageMenuConfig,
     )
     debug: bool = False
-
-
-class ModalResultConfig(BaseModel):
-    """Modal result configuration."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    enable: bool = False
-    auto_dismiss_pass: bool = True
-    auto_dismiss_timeout: int = 5
 
 
 class StandCloudConfig(BaseModel):
@@ -107,7 +110,7 @@ class StandCloudConfig(BaseModel):
     address: str = "standcloud.everypin.io"
     connection_only: bool = False
     autosync: bool = False
-    autosync_timeout: int = 30  # 30 minutes
+    autosync_timeout: PositiveInt = 30  # 30 minutes
     # TODO(zartavr@gmail.com): Should use SecretStr to hide api_key from log
     api_key: str = ""
 
@@ -224,63 +227,15 @@ class ConfigManager(metaclass=SingletonMeta):
         """
         return self._tests_path
 
-    def init_config(  # noqa: PLR0913
-        self,
-        tests_name: str,
-        database_user: str,
-        database_password: str,
-        database_host: str,
-        database_port: int,
-        frontend_host: str,
-        frontend_port: int,
-        frontend_language: str,
-        sc_address: str,
-        sc_connection_only: bool,
-        sc_autosync: bool,
-        sc_api_key: str,
-        storage_type: str,
-    ) -> None:
+    def init_config(self, config: HardpyConfig) -> None:
         """Initialize the HardPy configuration.
 
         Only call once to create a configuration.
 
         Args:
-            tests_name (str): Tests suite name.
-            database_user (str): Database user name.
-            database_password (str): Database password.
-            database_host (str): Database host.
-            database_port (int): Database port.
-            frontend_host (str): Operator panel host.
-            frontend_port (int): Operator panel port.
-            frontend_language (str): Operator panel language.
-            sc_address (str): StandCloud address.
-            sc_connection_only (bool): StandCloud check availability.
-            sc_autosync (bool): StandCloud auto syncronization.
-            sc_api_key (str): StandCloud API key.
-            storage_type (str): Database storage type.
+            config (HardpyConfig): HardPy configuration
         """
-        self._config = HardpyConfig(
-            config_file=None,
-            tests_name=tests_name,
-            database=DatabaseConfig(
-                user=database_user,
-                password=database_password,
-                host=database_host,
-                port=database_port,
-                storage_type=StorageType(storage_type),
-            ),
-            frontend=FrontendConfig(
-                host=frontend_host,
-                port=frontend_port,
-                language=frontend_language,
-            ),
-            stand_cloud=StandCloudConfig(
-                address=sc_address,
-                connection_only=sc_connection_only,
-                autosync=sc_autosync,
-                api_key=sc_api_key,
-            ),
-        )
+        self._config = config
 
     def create_config(self, parent_dir: Path) -> None:
         """Create HardPy configuration.

@@ -4,6 +4,8 @@ Versions follow [Semantic Versioning](https://semver.org/): `<major>.<minor>.<pa
 
 ## Unreleased
 
+- Refactor cli based on HardpyConfig changes:
+  [[PR-308](https://github.com/everypinio/hardpy/pull/308)]
 - Use pydantic-settings for HardpyConfig management:
   - `hardpy.toml` is now mandatory for `--hardpy-pt`
   - Deprecate pytest options that modify config (PR-305 is reverted in fact)
