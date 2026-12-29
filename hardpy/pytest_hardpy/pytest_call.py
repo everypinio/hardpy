@@ -759,7 +759,7 @@ def get_hardpy_config() -> HardpyConfig:
         HardpyConfig: HardPy configuration
     """
     config_manager = ConfigManager()
-    return config_manager.config
+    return config_manager.config.model_copy(deep=True)
 
 
 def _get_current_test() -> CurrentTestInfo:

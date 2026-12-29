@@ -91,6 +91,9 @@ To obtain this information, use:
 hardpy run --help
 ```
 
+Configuration of the running server is available at
+`http://<frontend.host>:<frontend.port>/api/hardpy_config`.
+
 ## hardpy start
 
 The `hardpy start` command is used to launch **HardPy** tests while the **HardPy** opener panel is running.

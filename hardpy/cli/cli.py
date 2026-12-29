@@ -353,7 +353,8 @@ def _validate_running_config(config: HardpyConfig, tests_dir: str) -> None:
         sys.exit()
 
     running_config: dict = response.json()
-    if config.model_dump() != running_config:
+    loaded_config = config.model_dump(mode="json")
+    if loaded_config != running_config:
         print(error_msg)
         sys.exit()
 

@@ -689,7 +689,7 @@ def test_attempt_message():
 
 #### get_hardpy_config
 
-Returns the actual HardPy project configuration from the [hardpy.toml](./hardpy_config.md) file.
+Returns a copy of the actual HardPy project configuration, see [Hardpy configuration](./hardpy_config.md) for more info.
 
 **Returns:**
 
@@ -706,9 +706,11 @@ print(config.database.storage_type)
 
 #### HardpyConfig
 
-This class defines the configuration of the HardPy project for the [hardpy.toml](./hardpy_config.md) file.
-Users can obtain an instance of **HardpyConfig** with the current values from the 
-hardpy.toml file using the [get_hardpy_config()](#get_hardpy_config) function.
+This class defines the configuration of HardPy project.
+The values are collected from the [configuration sources](./hardpy_config.md#configuration-sources):
+the `hardpy.toml` file, the `.env` file and environment variables.
+Users can obtain an instance of **HardpyConfig** with the current values
+using the [get_hardpy_config()](#get_hardpy_config) function.
 
 #### DialogBox
 
@@ -1475,17 +1477,18 @@ Option to enable the **pytest-hardpy** plugin.
 
 #### hardpy-db-url
 
-The CouchDB instance url for the **statestore** and **runstore** databases.
-The default is `http://dev:dev@localhost:5984/`.
-
 ```bash
 --hardpy-db-url
 ```
 
+Deprecated and ignored.
+Set the database settings in [hardpy.toml](./hardpy_config.md#database),
+the `.env` file or environment variables instead.
+
 #### hardpy-tests-name
 
 The **HardPy** tests name.
-The default value is **Tests**.
+The default value is the pytest rootdir name.
 
 ```bash
 --hardpy-tests-name
@@ -1493,7 +1496,9 @@ The default value is **Tests**.
 
 #### hardpy-current-test-config
 
-The **HardPy** tests config name.
+Deprecated and ignored.
+The current test configuration is selected in the operator panel,
+see [multiple configs](./../examples/multiple_configs.md).
 
 ```bash
 --hardpy-current-test-config
@@ -1509,39 +1514,45 @@ Option to clean **statestore** and **runstore** databases before running pytest.
 
 #### sc-address
 
-**StandCloud** address.
-The default is empty string.
-
 ```bash
 --sc-address
 ```
 
-#### sc-connection-only
+Deprecated and ignored.
+Set the **StandCloud** address in [hardpy.toml](./hardpy_config.md#stand_cloud),
+the `.env` file or environment variables instead.
 
-Check **StandCloud** service availability.
-The default is *False*.
+#### sc-connection-only
 
 ```bash
 --sc-connection-only
 ```
 
-#### sc-autosync
+Deprecated and ignored.
+Set the [connection_only](./hardpy_config.md#connection_only) value
+in [hardpy.toml](./hardpy_config.md#stand_cloud), the `.env` file or environment variables instead.
 
-Enable **HardPy** to **StandCloud** test report data auto synchroniztion.
-The default is *False*.
+#### sc-autosync
 
 ```bash
 --sc-autosync
 ```
 
+Deprecated and ignored.
+Set the [autosync](./hardpy_config.md#autosync) value
+in [hardpy.toml](./hardpy_config.md#stand_cloud), the `.env` file or environment variables instead.
+
 #### hardpy-config-file
 
-The HardPy configuration file path ([hardpy.toml](./hardpy_config.md)).
+The path to the directory with the HardPy configuration file ([hardpy.toml](./hardpy_config.md)).
 The default is the tests path.
 
 ```bash
---hardpy-config-file path/to/file/
+--hardpy-config-file path/to/dir/
 ```
+
+If `hardpy.toml` is not found in the directory, pytest stops with an error,
+see [configuration file not found](./hardpy_config.md#configuration-file-not-found).
 
 #### hardpy-start-arg
 

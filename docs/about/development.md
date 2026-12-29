@@ -151,14 +151,16 @@ pip install -r requirements.txt
 python -m build
 ```
 
-### 4. Setting the `DEBUG_FRONTEND` variable
+### 4. Setting the frontend debug mode
 
-To enable debugging for the frontend application, you must set the `DEBUG_FRONTEND` environment variable.
-Without this variable, the frontend will not run in debug mode, and the **Run Frontend** and **Debug Frontend** configurations will not work as expected.
+To enable debugging for the frontend application, set the [debug](../documentation/hardpy_config.md#debug)
+field in the `[frontend]` section of the `hardpy.toml` file
+or set the `HARDPY_FRONTEND_DEBUG` environment variable.
+Without this setting, the frontend will not run in debug mode, and the **Run Frontend** and **Debug Frontend** configurations will not work as expected.
 
-#### Option 1: setting `DEBUG_FRONTEND` in VSCode configuration
+#### Option 1: setting `HARDPY_FRONTEND_DEBUG` in VSCode configuration
 
-You can specify the `DEBUG_FRONTEND` variable directly in the VSCode launch configuration.
+You can specify the `HARDPY_FRONTEND_DEBUG` variable directly in the VSCode launch configuration.
 Here's an example of how to include it in a test configuration:
 
 ```json
@@ -169,7 +171,7 @@ Here's an example of how to include it in a test configuration:
     "module": "hardpy.cli.cli",
     "console": "integratedTerminal",
     "env": {
-        "DEBUG_FRONTEND": "1"
+        "HARDPY_FRONTEND_DEBUG": "1"
     },
     "args": [
         "run",
@@ -180,18 +182,19 @@ Here's an example of how to include it in a test configuration:
 
 This configuration ensures that the frontend runs in debug mode when the test is executed.
 
-#### Option 2: setting `DEBUG_FRONTEND` in `.env` file
+#### Option 2: setting `HARDPY_FRONTEND_DEBUG` in `.env` file
 
-Alternatively, you can define the `DEBUG_FRONTEND` variable in a `.env` file located in the root of your project. 
+Alternatively, you can define the `HARDPY_FRONTEND_DEBUG` variable in a `.env` file located in the working directory of the `hardpy run` process.
 
-1. Create a `.env` file in the root directory of your project (if it doesn't already exist).
+1. Create a `.env` file in the working directory of the `hardpy run` process (if it doesn't already exist).
 2. Add the following line to the `.env` file:
 
 ```env
-DEBUG_FRONTEND=1
+HARDPY_FRONTEND_DEBUG=1
 ```
 
-3. Ensure your VSCode or runtime environment loads the `.env` file. Many tools and frameworks (e.g., `python-dotenv`) automatically load variables from `.env`.
+3. **HardPy** reads the `.env` file from the working directory of the process,
+see [configuration file search paths](../documentation/hardpy_config.md#configuration-file-search-paths).
 
 ## Adding Translations
 
